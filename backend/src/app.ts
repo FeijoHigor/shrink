@@ -1,15 +1,18 @@
+import { eq } from "drizzle-orm";
 import { Hono } from "hono";
+import type { Usuario } from "@shrink/contracts";
 import { bodyLimit } from "hono/body-limit";
 import { logger } from "hono/logger";
 import { exigirUsuario } from "./auth/middleware.ts";
 import { rotasAuth } from "./auth/rotas.ts";
 import { rotasConfiguracoes } from "./configuracoes/rotas.ts";
+import { usuarios } from "./db/schema.ts";
 import type { AppEnv, Deps } from "./deps.ts";
 import { rotasDevice } from "./device/rotas.ts";
 import { rotasDispositivos } from "./dispositivos/rotas.ts";
 import { rotasTarefas } from "./tarefas/rotas.ts";
 import { rotasProvedores, rotasUso } from "./usage/rotas.ts";
-import { corpoErro, tratarErro } from "./util/erros.ts";
+import { corpoErro, ErroApi, tratarErro } from "./util/erros.ts";
 
 export function criarApp(deps: Deps, opcoes: { log?: boolean } = {}) {
   const app = new Hono<AppEnv>();
@@ -31,10 +34,17 @@ export function criarApp(deps: Deps, opcoes: { log?: boolean } = {}) {
   v1.route("/device", rotasDevice(deps));
 
   const doUsuario = exigirUsuario(deps);
+  v1.use("/eu", doUsuario);
   for (const p of ["/configuracoes", "/tarefas", "/dispositivos", "/provedores", "/uso"]) {
     v1.use(p, doUsuario);
     v1.use(`${p}/*`, doUsuario);
   }
+  // O app chama no boot para validar a sessão.
+  v1.get("/eu", (c) => {
+    const u = deps.db.select({ id: usuarios.id, email: usuarios.email }).from(usuarios).where(eq(usuarios.id, c.get("usuarioId"))).get();
+    if (!u) throw new ErroApi(401, "TOKEN_INVALIDO", "Token inválido");
+    return c.json(u satisfies Usuario);
+  });
   v1.route("/configuracoes", rotasConfiguracoes(deps));
   v1.route("/tarefas", rotasTarefas(deps));
   v1.route("/dispositivos", rotasDispositivos(deps));

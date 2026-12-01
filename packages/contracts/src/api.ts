@@ -8,10 +8,13 @@ export const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
 export const pedidoCodigoLogin = z.strictObject({ email });
 export const verificarCodigoLogin = z.strictObject({ email, codigo: z.string().regex(/^\d{6}$/) });
 export const corpoRefresh = z.strictObject({ refreshToken: z.string().min(16).max(200) });
+/** Usuário logado: vem em `respostaTokens.usuario` e em `GET /eu`. */
+export const usuario = z.strictObject({ id: z.string(), email: z.string() });
+export type Usuario = z.infer<typeof usuario>;
 export const respostaTokens = z.strictObject({
   accessToken: z.string(),
   refreshToken: z.string(),
-  usuario: z.strictObject({ id: z.string(), email: z.string() }),
+  usuario,
 });
 export type RespostaTokens = z.infer<typeof respostaTokens>;
 
@@ -54,6 +57,7 @@ export const queryTarefas = z.strictObject({
 
 // ---------- Dispositivos ----------
 export const codigoPareamentoResp = z.strictObject({ codigo: z.string(), expiraEm: dataIso });
+export type CodigoPareamento = z.infer<typeof codigoPareamentoResp>;
 export const dispositivo = z.strictObject({
   id: z.string(),
   nome: z.string(),
@@ -92,6 +96,7 @@ export const provedor = z.strictObject({
   habilitado: z.boolean(),
   status: statusUso,
 });
+export type Provedor = z.infer<typeof provedor>;
 export const editarProvedor = z
   .strictObject({ habilitado: z.boolean().optional(), ondeRoda: z.enum(["dispositivo", "app"]).optional() })
   .refine((o) => Object.keys(o).length > 0, { message: "corpo vazio" });
