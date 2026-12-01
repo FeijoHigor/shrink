@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "provedor": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 11
+    },
+    "atualizadoEm": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "nao_configurado",
+        "reconectar",
+        "bloqueado",
+        "erro"
+      ]
+    },
+    "mensagem": {
+      "type": "string",
+      "maxLength": 80
+    },
+    "janelas": {
+      "maxItems": 4,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 15
+          },
+          "nome": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 23
+          },
+          "percentual": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resetaEm": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "usado": {
+            "type": "number"
+          },
+          "limite": {
+            "type": "number"
+          },
+          "unidade": {
+            "type": "string",
+            "enum": [
+              "%",
+              "USD",
+              "tokens",
+              "req"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "percentual",
+          "resetaEm"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "provedor",
+    "atualizadoEm",
+    "status",
+    "janelas"
+  ],
+  "additionalProperties": false
+}

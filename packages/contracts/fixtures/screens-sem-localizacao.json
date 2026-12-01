@@ -1,0 +1,37 @@
+{
+  "v": 1,
+  "geradoEm": "2026-11-25T14:05:00Z",
+  "config": {
+    "tz": "<-03>3",
+    "tzNome": "America/Sao_Paulo",
+    "intervaloSyncS": 300,
+    "intervaloClaudeS": 300,
+    "ordem": ["clima", "ia", "tarefas"],
+    "telaInicial": "clima"
+  },
+  "telas": [
+    {
+      "id": "clima",
+      "tipo": "clima",
+      "titulo": "Clima",
+      "atualizadoEm": null,
+      "erro": { "codigo": "SEM_LOCALIZACAO", "mensagem": "Defina a localização no app" },
+      "dados": null
+    },
+    {
+      "id": "ia",
+      "tipo": "ia",
+      "titulo": "Uso de IA",
+      "erro": null,
+      "provedores": [{ "id": "claude", "nome": "Claude", "fonte": "dispositivo" }]
+    },
+    {
+      "id": "tarefas",
+      "tipo": "tarefas",
+      "titulo": "Tarefas",
+      "atualizadoEm": null,
+      "erro": null,
+      "dados": { "total": 0, "itens": [] }
+    }
+  ]
+}

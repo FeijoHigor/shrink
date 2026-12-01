@@ -1,0 +1,13 @@
+**/node_modules
+**/.env
+**/*.db
+**/*.db-*
+backend/data
+backend/out
+.git
+docs
+hardware
+prototipos
+referencias
+firmware
+app

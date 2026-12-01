@@ -1,0 +1,54 @@
+{
+  "v": 1,
+  "geradoEm": "2026-11-25T14:05:00Z",
+  "config": {
+    "tz": "<-03>3",
+    "tzNome": "America/Sao_Paulo",
+    "intervaloSyncS": 300,
+    "intervaloClaudeS": 300,
+    "ordem": ["clima", "ia", "tarefas"],
+    "telaInicial": "clima"
+  },
+  "telas": [
+    {
+      "id": "clima",
+      "tipo": "clima",
+      "titulo": "Clima",
+      "atualizadoEm": "2026-11-25T13:45:00Z",
+      "erro": null,
+      "dados": {
+        "local": "São Paulo",
+        "agora": { "temp": "24°", "condicao": "Parcialmente nublado", "icone": "nublado_parcial", "sensacao": "25°" },
+        "hoje": { "min": "18°", "max": "27°", "chuva": "40%", "resumo": "Chuva fraca à tarde" },
+        "horas": [
+          { "h": "15h", "temp": "26°", "icone": "nublado_parcial", "chuva": "10%" },
+          { "h": "18h", "temp": "23°", "icone": "chuva", "chuva": "60%" },
+          { "h": "21h", "temp": "20°", "icone": "chuva", "chuva": "40%" },
+          { "h": "00h", "temp": "19°", "icone": "nublado", "chuva": "10%" }
+        ]
+      }
+    },
+    {
+      "id": "ia",
+      "tipo": "ia",
+      "titulo": "Uso de IA",
+      "erro": null,
+      "provedores": [{ "id": "claude", "nome": "Claude", "fonte": "dispositivo" }]
+    },
+    {
+      "id": "tarefas",
+      "tipo": "tarefas",
+      "titulo": "Tarefas",
+      "atualizadoEm": "2026-11-25T14:02:11Z",
+      "erro": null,
+      "dados": {
+        "total": 9,
+        "itens": [
+          { "id": "t_8f2a", "texto": "Revisar PR do backend", "prazo": "hoje", "atrasada": false },
+          { "id": "t_19bc", "texto": "Comprar M3 × 12 escareado", "prazo": "amanhã", "atrasada": false },
+          { "id": "t_77de", "texto": "Pagar boleto do condomínio", "prazo": "23/11", "atrasada": true }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "v": 1,
+  "geradoEm": "2026-11-25T14:05:00Z",
+  "config": {
+    "tz": "<-03>3",
+    "tzNome": "America/Sao_Paulo",
+    "intervaloSyncS": 300,
+    "intervaloClaudeS": 300,
+    "ordem": ["ia", "tarefas", "clima"],
+    "telaInicial": "ia"
+  },
+  "telas": [
+    {
+      "id": "ia",
+      "tipo": "ia",
+      "titulo": "Uso de IA",
+      "erro": null,
+      "provedores": [
+        {
+          "id": "claude",
+          "nome": "Claude",
+          "fonte": "backend",
+          "snapshot": {
+            "provedor": "claude",
+            "atualizadoEm": "2026-11-25T14:00:00Z",
+            "status": "ok",
+            "janelas": [
+              { "id": "sessao_5h", "nome": "Sessão (5h)", "percentual": 23, "resetaEm": "2026-11-25T18:00:00Z" },
+              { "id": "semana", "nome": "Semana", "percentual": 61, "resetaEm": "2026-11-28T03:00:00Z" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "tarefas",
+      "tipo": "tarefas",
+      "titulo": "Tarefas",
+      "atualizadoEm": "2026-11-25T14:02:11Z",
+      "erro": null,
+      "dados": { "total": 1, "itens": [{ "id": "t_01", "texto": "Comprar filamento", "prazo": "amanhã", "atrasada": false }] }
+    },
+    {
+      "id": "clima",
+      "tipo": "clima",
+      "titulo": "Clima",
+      "atualizadoEm": "2026-11-25T13:45:00Z",
+      "erro": null,
+      "dados": {
+        "local": "Curitiba",
+        "agora": { "temp": "14°", "condicao": "Garoa", "icone": "garoa", "sensacao": "12°" },
+        "hoje": { "min": "11°", "max": "19°", "chuva": "80%", "resumo": "Garoa o dia todo" },
+        "horas": [
+          { "h": "15h", "temp": "15°", "icone": "garoa", "chuva": "70%" },
+          { "h": "18h", "temp": "13°", "icone": "chuva", "chuva": "80%" },
+          { "h": "21h", "temp": "12°", "icone": "nublado", "chuva": "30%" },
+          { "h": "00h", "temp": "11°", "icone": "neblina", "chuva": "10%" }
+        ]
+      }
+    }
+  ]
+}

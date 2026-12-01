@@ -1,0 +1,7 @@
+# DOMINIO vazio → "localhost" com certificado interno do Caddy (teste local).
+# No VPS: DOMINIO=api.seu-dominio.com e o Caddy tira o certificado do Let's Encrypt sozinho.
+https://{$DOMINIO:localhost} {
+	# Sem `encode gzip`: os corpos são pequenos e a compressão mudaria o ETag das telas.
+	# Sem diretiva `log`: o Caddy não grava log de acesso (nem cabeçalhos com Authorization).
+	reverse_proxy backend:3000
+}

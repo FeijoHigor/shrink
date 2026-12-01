@@ -1,0 +1,568 @@
+<title>Kanban do shrink</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style id="kb-style">
+/* Layout: e-paper panel. Paper ground, ink borders, the device's tab bar as column headers, 1-bit bars for progress */
+:root {
+  --paper: #e6e7e2;
+  --sheet: #f7f7f3;
+  --ink: #17181a;
+  --ink-soft: #55585c;
+  --rule: #b9bbb5;
+  --focus: #2a52be;
+  --late: #9a2b1f;
+  --a-spike: #8a5a00;
+  --a-firmware: #1f5f8b;
+  --a-backend: #4b5a12;
+  --a-app: #6b3a8a;
+  --a-contratos: #4a4a4a;
+  --a-hardware: #8b2f3c;
+  --a-docs: #3c6b5a;
+  --a-design: #9b4a14;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #141517; --sheet: #1d1f22; --ink: #e8e8e2; --ink-soft: #a3a69f; --rule: #3a3d41;
+    --focus: #8fa9ff; --late: #ff8a78;
+    --a-spike: #e0b056; --a-firmware: #7cb8e6; --a-backend: #b7c96a; --a-app: #c79ae6;
+    --a-contratos: #b5b5b5; --a-hardware: #f08a99; --a-docs: #85c9ae; --a-design: #f0a46b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #141517; --sheet: #1d1f22; --ink: #e8e8e2; --ink-soft: #a3a69f; --rule: #3a3d41;
+  --focus: #8fa9ff; --late: #ff8a78;
+  --a-spike: #e0b056; --a-firmware: #7cb8e6; --a-backend: #b7c96a; --a-app: #c79ae6;
+  --a-contratos: #b5b5b5; --a-hardware: #f08a99; --a-docs: #85c9ae; --a-design: #f0a46b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--f-body); font-size: 14px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 96px;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.wrap { max-width: 1480px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+header.top h1 { font-family: var(--f-display); font-weight: 700; font-size: 28px; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+header.top p { margin: 4px 0 0; color: var(--ink-soft); max-width: 62ch; }
+.meta { font-family: var(--f-mono); font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+.banner { border: 2px solid var(--ink); background: var(--sheet); padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.banner p { margin: 0; flex: 1 1 260px; min-width: 0; }
+
+/* Progresso por fase: barras 1-bit como as do painel */
+.fases { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+.fase-btn { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 8px 10px; background: var(--sheet); border: 1px solid var(--rule); min-width: 0; }
+.fase-btn[aria-pressed="true"] { border: 2px solid var(--ink); padding: 7px 9px; }
+.fase-btn .lbl { display: flex; justify-content: space-between; gap: 6px; font-family: var(--f-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+.fase-btn .nome { font-size: 12px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar { height: 8px; border: 1.5px solid var(--ink); position: relative; background:
+  repeating-linear-gradient(90deg, transparent 0 3px, color-mix(in srgb, var(--ink) 12%, transparent) 3px 4px); }
+.bar > i { position: absolute; inset: 0 auto 0 0; background: var(--ink); }
+
+.filtros { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.filtros .rot { font-family: var(--f-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); margin-right: 4px; }
+.chip { border: 1px solid var(--rule); background: var(--sheet); padding: 3px 10px; font-size: 12px; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
+
+/* Quadro */
+.board { display: grid; grid-template-columns: repeat(5, minmax(220px, 1fr)); gap: 12px; align-items: start; }
+.col { background: var(--sheet); border: 2px solid var(--ink); display: flex; flex-direction: column; min-width: 0; }
+.col-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 8px 12px; border-bottom: 2px solid var(--ink); }
+.col[data-col="feito"] .col-head { background: var(--ink); color: var(--sheet); }
+.col-head h2 { margin: 0; font-family: var(--f-display); font-size: 15px; font-weight: 700; }
+.col-head .n { font-family: var(--f-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+.col-desc { margin: 0; padding: 6px 12px 0; font-size: 12px; color: var(--ink-soft); }
+.lista { display: flex; flex-direction: column; gap: 8px; padding: 10px; min-height: 64px; }
+.lista.over { outline: 2px dashed var(--ink); outline-offset: -6px; }
+.vazio { font-size: 12px; color: var(--ink-soft); padding: 8px 2px; }
+
+.card { background: var(--sheet); border: 1px solid var(--rule); padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.card:hover { border-color: var(--ink-soft); }
+.card.aberto { border: 2px solid var(--ink); padding: 8px 9px; }
+.card.arrastando { opacity: 0.45; }
+.card.mudou { box-shadow: inset 3px 0 0 var(--focus); }
+.card-top { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-family: var(--f-mono); font-size: 11px; }
+.tag-fase { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tag-area { color: var(--area, var(--ink-soft)); }
+.tag-area::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; background: var(--area, var(--ink-soft)); vertical-align: 0; }
+.tag-ref { color: var(--ink-soft); margin-left: auto; }
+.card h3 { margin: 0; font-size: 14px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+.card .titulo-btn { all: unset; cursor: pointer; display: block; }
+.card .titulo-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.card .nota { margin: 0; font-size: 13px; color: var(--ink-soft); overflow-wrap: anywhere; }
+.acoes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mini { border: 1px solid var(--rule); background: transparent; padding: 2px 8px; font-size: 12px; }
+.mini:hover:not(:disabled) { border-color: var(--ink); }
+.mini:disabled { opacity: 0.35; cursor: default; }
+.mini.perigo { color: var(--late); border-color: color-mix(in srgb, var(--late) 50%, transparent); }
+.mover { display: flex; gap: 4px; margin-left: auto; }
+
+.add { padding: 0 10px 10px; display: flex; flex-direction: column; gap: 6px; }
+.add-btn { border: 1px dashed var(--rule); background: transparent; padding: 6px; font-size: 12px; color: var(--ink-soft); text-align: left; }
+.add-btn:hover { border-color: var(--ink); color: var(--ink); }
+.add form { display: flex; flex-direction: column; gap: 6px; }
+.add input, .add select { width: 100%; border: 1px solid var(--rule); background: var(--paper); padding: 5px 7px; min-width: 0; }
+.add .linha { display: flex; gap: 6px; }
+.add .linha > * { flex: 1 1 0; min-width: 0; }
+
+.legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--ink-soft); }
+
+/* Barra de salvar */
+.savebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--ink); color: var(--sheet);
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.savebar .in { max-width: 1480px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.savebar p { margin: 0; flex: 1 1 220px; min-width: 0; }
+.btn { border: 2px solid currentColor; background: transparent; padding: 5px 14px; font-weight: 600; }
+.btn.prim { background: var(--sheet); color: var(--ink); border-color: var(--sheet); }
+.banner .btn.prim { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+
+@media (max-width: 1100px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .board { grid-template-columns: minmax(0, 1fr); } header.top h1 { font-size: 23px; } }
+@media (prefers-reduced-motion: no-preference) { .card, .chip, .fase-btn { transition: border-color .12s, background-color .12s; } }
+</style>
+
+<div id="app" class="wrap"></div>
+
+<script type="application/json" id="kb-estado">{"versao":1,"atualizadoEm":"2026-11-27T12:00:00Z","cartoes":[
+{"id":"c00","titulo":"Especificação do MVP em docs/specs","fase":"0","area":"docs","col":"feito","ref":"00–07","nota":"Visão, features com aceite, arquitetura, contratos, modelo de dados, firmware, riscos e roadmap."},
+{"id":"c01","titulo":"T1 · ESP32 chamando o uso do Claude por 24 h","fase":"0","area":"spike","col":"proximo","ref":"T1","nota":"secrets.h com Wi-Fi e cookie. Logar status, cf-ray, heap e handshake. ≥ 95% de 200 sem desafio decide o plano A. Anotar como o bundle de CAs foi linkado no core 3.x."},
+{"id":"c02","titulo":"Montar o monorepo (firmware, backend, app, contracts)","fase":"0","area":"contratos","col":"proximo","ref":"README","nota":"firmware/, backend/, app/, packages/contracts/. .gitignore com secrets.h e .env."},
+{"id":"c03","titulo":"PlatformIO com pioarduino e partitions.csv própria","fase":"0","area":"firmware","col":"proximo","ref":"R12 · R13","nota":"Conferir o NVS do min_spiffs padrão. Alvo: NVS de 64 KB, 2 apps de 1,875 MB, LittleFS de 128 KB. Ambientes dev, release e native."},
+{"id":"c04","titulo":"T3 · Acentos com U8g2_for_Adafruit_GFX","fase":"0","area":"spike","col":"backlog","ref":"T3 · R5","nota":"Sessão · Previsão · amanhã · 24° · 61%. Anotar o tamanho de cada fonte em flash."},
+{"id":"c05","titulo":"T4 · Refresh parcial, completo e após hibernar","fase":"0","area":"spike","col":"backlog","ref":"T4 · R6","nota":"Medir tempos, fotografar ghosting a cada 10 parciais, testar re-gravar a imagem anterior. Comparar no painel os 3 modos de troca de tela (completo, parcial, misto). Define N e o modo."},
+{"id":"c06","titulo":"T2 · RSSI do Wi-Fi e alcance BLE com a caixa fechada","fase":"0","area":"spike","col":"backlog","ref":"T2 · R7","nota":"Meta: Wi-Fi ≥ −75 dBm fechado e BLE conectando a 3 m."},
+{"id":"c07","titulo":"Registrar resultados em resultados-spikes.md","fase":"0","area":"docs","col":"backlog","ref":"F0","nota":"Plano A ou B, N de parciais, fontes escolhidas."},
+{"id":"c10","titulo":"Contratos: tipos TS, Zod e fixtures das telas","fase":"1","area":"contratos","col":"backlog","ref":"03 §1","nota":"Vem antes das duas trilhas: é o que garante que firmware e backend/app se encaixam. fixtures/screens-*.json usadas pelo backend e pelo teste native do firmware."},
+{"id":"c11","titulo":"Renderer e moldura (barra de status e abas)","fase":"1","area":"firmware","col":"backlog","ref":"FW-1","nota":"Barra de status 24 px, conteúdo y 25–271, abas de 28 px."},
+{"id":"c12","titulo":"Layout da tela Clima","fase":"1","area":"firmware","col":"backlog","ref":"05 §5","nota":"Ícone 64×64, temperatura em N2, 4 colunas de horas."},
+{"id":"c13","titulo":"Layout da tela Uso de IA","fase":"1","area":"firmware","col":"backlog","ref":"05 §5","nota":"Duas barras, percentual em N1, \"reseta às 16:00 · em 2 h\". Estado reconectar."},
+{"id":"c14","titulo":"Layout da tela Tarefas","fase":"1","area":"firmware","col":"backlog","ref":"05 §5","nota":"Até 7 linhas, truncamento por pixel com \"…\", atrasada com prazo invertido."},
+{"id":"c16","titulo":"Render das telas em PNG no PC (native)","fase":"1","area":"firmware","col":"backlog","ref":"07 · Trilhas","nota":"pio test -e native gera firmware/out/*.png com o mesmo código de layout. Ajusta o visual sem gravar na placa."},
+{"id":"d01","titulo":"Design das telas do e-paper (400×300, 1-bit)","fase":"1","area":"design","col":"backlog","ref":"05 §5","nota":"Artboards de 400×300 só preto e branco, com as fontes U8g2 e os ícones do clima. Base para os layouts do firmware."},
+{"id":"c15","titulo":"CRC anti-refresh e teste native de layout","fase":"1","area":"firmware","col":"backlog","ref":"FW-3","nota":"CRC32 do framebuffer: sem mudança, sem refresh."},
+{"id":"c20","titulo":"InputSource e ButtonInput (debounce, acorde, segurar)","fase":"2","area":"firmware","col":"backlog","ref":"FW-2","nota":"Debounce 25 ms, acorde 80 ms, segurar 700 ms, ◀▶ 2 s sincroniza, 10 s pede reset."},
+{"id":"c21","titulo":"Destaque, confirmar e timeout de 10 s","fase":"2","area":"firmware","col":"backlog","ref":"FW-2","nota":"Clique só move o destaque (parcial na barra de abas). Confirmar na própria tela faz refresh completo."},
+{"id":"c22","titulo":"Política de refresh e manutenção","fase":"2","area":"firmware","col":"backlog","ref":"FW-3","nota":"Modo de troca de tela configurável (completo, parcial, misto) por build_flag. Dados novos parciais, completo a cada 20 parciais ou às 03:00."},
+{"id":"c23","titulo":"Tela \"Apagar tudo?\" (sem apagar ainda)","fase":"2","area":"firmware","col":"backlog","ref":"FW-10","nota":"Segurar confirma, clique cancela, expira em 15 s."},
+{"id":"c30","titulo":"Wi-Fi e NTP com secrets.h","fase":"3","area":"firmware","col":"backlog","ref":"FW-5","nota":"Reconectar sozinho após queda do roteador. Hora certa em ≤ 30 s."},
+{"id":"c31","titulo":"ClaudeProvider: organizations e usage","fase":"3","area":"firmware","col":"backlog","ref":"FW-7","nota":"Filtros ArduinoJson, orgId na NVS, User-Agent de navegador, bundle de CAs."},
+{"id":"c32","titulo":"Cache LittleFS e boot com a última tela","fase":"3","area":"firmware","col":"backlog","ref":"FW-8","nota":"Religar sem rede mostra a última tela em ≤ 5 s. Gravação atômica .tmp + rename."},
+{"id":"c33","titulo":"Estados reconectar e bloqueado, com backoff","fase":"3","area":"firmware","col":"backlog","ref":"FW-7","nota":"401 para de consultar até um claude.set novo. 403 Cloudflare: 15/30/60 min."},
+{"id":"c40","titulo":"Backend: Hono, SQLite, Drizzle e Docker","fase":"4","area":"backend","col":"backlog","ref":"BE-8","nota":"GET /health, migrations, docker compose."},
+{"id":"c41","titulo":"Auth por CLI (login-code) para começar","fase":"4","area":"backend","col":"backlog","ref":"BE-1","nota":"npm run cli -- login-code <email>. O e-mail via Resend entra na Fase 5."},
+{"id":"c42","titulo":"Tarefas e configurações (CRUD)","fase":"4","area":"backend","col":"backlog","ref":"BE-2","nota":"Zod em tudo, soft delete de 30 dias, PUT /tarefas/ordem."},
+{"id":"c43","titulo":"Clima: Open-Meteo, cache e mapa WMO","fase":"4","area":"backend","col":"backlog","ref":"BE-5","nota":"Cache de 30 min, vencido servível por 24 h, lua à noite."},
+{"id":"c44","titulo":"/device/screens com ETag e /device/status","fase":"4","area":"backend","col":"backlog","ref":"BE-4 · BE-6","nota":"≤ 6 KB, 304 quando nada muda. DISPOSITIVO_REVOGADO separado de TOKEN_DESCONHECIDO."},
+{"id":"c45","titulo":"Firmware: BackendClient com ETag","fase":"4","area":"firmware","col":"backlog","ref":"FW-6","nota":"304 não redesenha. Só DISPOSITIVO_REVOGADO desprovisiona."},
+{"id":"c47","titulo":"Painel simulado (npm run painel-simulado)","fase":"4","area":"backend","col":"backlog","ref":"07 · Trilhas","nota":"Faz as chamadas do ESP32 (claim, telas com ETag, status) e salva o JSON. Desenvolve o backend sem a placa."},
+{"id":"c46","titulo":"Deploy no VPS com Caddy","fase":"4","area":"backend","col":"backlog","ref":"02 §4","nota":"TLS automático, backup diário do SQLite."},
+{"id":"d02","titulo":"Identidade visual e telas do app","fase":"5","area":"design","col":"backlog","ref":"APP-1 a APP-10","nota":"Design System do shrink (cores, tipografia, componentes) e as telas do app Android: login, início, tarefas, localização, Claude, dispositivo."},
+{"id":"c50","titulo":"App Expo com dev build no Android","fase":"5","area":"app","col":"backlog","ref":"README","nota":"Expo Router, TanStack Query, expo-secure-store."},
+{"id":"c51","titulo":"Login por e-mail e código (Resend)","fase":"5","area":"app","col":"backlog","ref":"APP-1 · BE-1","nota":"ALLOWED_EMAILS, 5 tentativas, refresh rotativo."},
+{"id":"c52","titulo":"Tarefas no app","fase":"5","area":"app","col":"backlog","ref":"APP-6 · F4","nota":"Criar, editar, concluir, desfazer em 5 s, reordenar. Mostrar quais cabem no painel."},
+{"id":"c53","titulo":"Localização pelo geocoding do Open-Meteo","fase":"5","area":"app","col":"backlog","ref":"APP-5 · F5","nota":"Busca com language=pt, salva lat, lon e fuso."},
+{"id":"c54","titulo":"Tela de status do painel","fase":"5","area":"app","col":"backlog","ref":"APP-7","nota":"Online/offline, RSSI, firmware, status do Claude com ação."},
+{"id":"c60","titulo":"T5, T6 e T7: heap, cookie no Android e passkey","fase":"6","area":"spike","col":"backlog","ref":"T5 · T6 · T7","nota":"Fazer antes de começar a fase. Maior bloco livre ≥ 40 KB antes do TLS."},
+{"id":"c61","titulo":"GATT, framing e passkey no e-paper (NimBLE)","fase":"6","area":"firmware","col":"backlog","ref":"FW-4 · 03 §3","nota":"LESC + MITM + bonding, DisplayOnly, frames de até 2048 bytes."},
+{"id":"c62","titulo":"Estado PROVISIONAMENTO, claim e janela BLE pós-SYNC","fase":"6","area":"firmware","col":"backlog","ref":"F1 · F6","nota":"BLE desligado durante TLS. Janela de 120 s após ◀▶ 2 s."},
+{"id":"c63","titulo":"App: adicionar painel e configurar Wi-Fi","fase":"6","area":"app","col":"backlog","ref":"APP-2 · APP-3 · F2","nota":"Permissões BLE do Android 12+, lista só de 2,4 GHz."},
+{"id":"c64","titulo":"App: conectar o Claude (WebView → BLE)","fase":"6","area":"app","col":"backlog","ref":"APP-4 · F3 · F7","nota":"Login por e-mail, CookieManager, SecureStore, claude.set. Fallback: colar o cookie."},
+{"id":"c65","titulo":"Reset de fábrica e remover painel","fase":"6","area":"firmware","col":"backlog","ref":"FW-10 · APP-8","nota":"Apaga NVS, LittleFS e bonds."},
+{"id":"c66","titulo":"App: Apagar tudo do painel (device.reset)","fase":"6","area":"app","col":"backlog","ref":"APP-10 · F10","nota":"Confirmação digitada (APAGAR), conecta por BLE e depois revoga no backend. Explica a diferença para Remover painel."},
+{"id":"c67","titulo":"Testar F9 (trocar de celular) e F10 (reset nos dois caminhos)","fase":"6","area":"hardware","col":"backlog","ref":"F9 · F10","nota":"Celular novo só faz login e pareia com ◀▶ 2 s. Reset pelo app e pelo painel volta às boas-vindas em ≤ 10 s."},
+{"id":"c70","titulo":"Backoffs, estado ERRO e watchdog","fase":"7","area":"firmware","col":"backlog","ref":"05 §1","nota":"Códigos E01 a E04, reboot em 60 s."},
+{"id":"c71","titulo":"Idade do dado e logs mascarados","fase":"7","area":"firmware","col":"backlog","ref":"F8","nota":"\"há 20 min\" só quando o dado está velho."},
+{"id":"c72","titulo":"Teste de 72 h e checklist dos fluxos F1–F8","fase":"7","area":"hardware","col":"backlog","ref":"FW-9","nota":"heapMinimo > 40 KB, roteador desligado, internet fora por 1 h, painel revogado."},
+{"id":"c80","titulo":"OTA com SHA-256 e rollback","fase":"8","area":"firmware","col":"backlog","ref":"07","nota":"GET /device/firmware, HTTPUpdate, esp_ota_mark_app_valid_cancel_rollback."},
+{"id":"c90","titulo":"T8 e provedor OpenAI no backend","fase":"9","area":"backend","col":"backlog","ref":"T8 · 03 §4","nota":"Usage/Costs API com Admin key, credencial cifrada. Tela IA com 2 provedores."},
+{"id":"cb1","titulo":"Plano B: coletor do Claude no app","fase":"B","area":"app","col":"backlog","ref":"07 · plano B","nota":"Só se o T1 falhar. WorkManager ≥ 15 min, POST /uso/claude, usage.push por BLE."},
+{"id":"cv1","titulo":"Hardware v2: 10 kΩ nos botões, bateria e encoder","fase":"v2","area":"hardware","col":"backlog","ref":"00 · 07","nota":"Pré-requisito do deep sleep. Encoder nos GPIO 25/26/27."},
+{"id":"cv3","titulo":"Avaliar criptografia de flash e NVS numa placa reserva","fase":"v2","area":"firmware","col":"backlog","ref":"R4 · 02 §2","nota":"Só com OTA funcionando e em modo de produção. Irreversível (eFuse); exige bootloader do ESP-IDF e partição nvs_keys."},
+{"id":"cv2","titulo":"EncoderInput e ciclo() com deep sleep","fase":"v2","area":"firmware","col":"backlog","ref":"05 §2 · §4","nota":"Timer + EXT1 ANY_HIGH, intervalos de bateria, ler o pino que acordou."}
+]}</script>
+
+<script id="kb-js">
+(function () {
+  "use strict";
+
+  var COLUNAS = [
+    { id: "backlog", nome: "Backlog", desc: "Planejado, ainda sem data." },
+    { id: "proximo", nome: "Próximo", desc: "O que entra a seguir." },
+    { id: "andamento", nome: "Em andamento", desc: "Sendo escrito agora." },
+    { id: "hardware", nome: "Testando no hardware", desc: "Rodando no shrink real." },
+    { id: "feito", nome: "Feito", desc: "Critério de aceite atendido." }
+  ];
+  var FASES = [
+    ["0", "Spikes de risco"], ["1", "Telas offline"], ["2", "Navegação"], ["3", "Claude ao vivo"],
+    ["4", "Backend"], ["5", "App"], ["6", "Provisionamento BLE"], ["7", "Robustez"],
+    ["8", "OTA"], ["9", "2º provedor de IA"], ["B", "Plano B"], ["v2", "Hardware v2"]
+  ];
+  var AREAS = ["spike", "firmware", "backend", "app", "contratos", "design", "hardware", "docs"];
+  var STASH = "kb-shrink-pendente";
+
+  function rotuloFase(f) { return f === "B" ? "Plano B" : f === "v2" ? "v2" : "F" + f; }
+  function nomeFase(f) { for (var i = 0; i < FASES.length; i++) if (FASES[i][0] === f) return FASES[i][1]; return f; }
+
+  var salvo = JSON.parse(document.getElementById("kb-estado").textContent);
+  var estado = JSON.parse(JSON.stringify(salvo));
+  var ui = { fase: "todas", area: "todas", aberto: null, excluir: null, addCol: null, arrastando: null,
+             somenteLeitura: false, semSalvar: false, salvando: false, aviso: null, conflito: null };
+  var ns = null;
+
+  // ----- sessionStorage: protege edições contra reload/conflito -----
+  function lerStash() { try { var s = sessionStorage.getItem(STASH); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+  function gravarStash(v) { try { if (v) sessionStorage.setItem(STASH, JSON.stringify(v)); else sessionStorage.removeItem(STASH); } catch (e) {} }
+
+  (function restaurar() {
+    var s = lerStash();
+    if (!s || !s.novo || !Array.isArray(s.novo.cartoes)) return;
+    if (s.novo.atualizadoEm === salvo.atualizadoEm) { gravarStash(null); return; }
+    if (s.base === salvo.atualizadoEm) { estado.cartoes = s.novo.cartoes; return; }
+    ui.conflito = s.novo.cartoes;
+  })();
+
+  function chave(c) { return [c.titulo, c.fase, c.area, c.col, c.ref || "", c.nota || ""].join("\u0001"); }
+  function mapa(lista) { var m = {}; lista.forEach(function (c, i) { m[c.id] = { k: chave(c), i: i }; }); return m; }
+  function alterados() {
+    var a = mapa(salvo.cartoes), b = mapa(estado.cartoes), ids = {}, n = 0;
+    Object.keys(a).concat(Object.keys(b)).forEach(function (id) { ids[id] = 1; });
+    Object.keys(ids).forEach(function (id) {
+      if (!a[id] || !b[id] || a[id].k !== b[id].k) n++;
+    });
+    if (n === 0 && JSON.stringify(salvo.cartoes.map(function (c) { return c.id; })) !== JSON.stringify(estado.cartoes.map(function (c) { return c.id; }))) n = 1;
+    return n;
+  }
+  function mudouCartao(c) {
+    var a = mapa(salvo.cartoes)[c.id];
+    return !a || a.k !== chave(c);
+  }
+
+  function mudar(fn) {
+    fn();
+    var n = alterados();
+    gravarStash(n ? { base: salvo.atualizadoEm, novo: { atualizadoEm: salvo.atualizadoEm, cartoes: estado.cartoes } } : null);
+    render();
+  }
+
+  // ----- DOM helpers (texto sempre via textContent) -----
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v == null || v === false) return;
+      if (k === "text") el.textContent = v;
+      else if (k === "class") el.className = v;
+      else if (k.slice(0, 2) === "on") el.addEventListener(k.slice(2), v);
+      else if (k === "style") el.setAttribute("style", v);
+      else el.setAttribute(k, v === true ? "" : v);
+    });
+    for (var i = 2; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (c == null || c === false) continue;
+      if (Array.isArray(c)) c.forEach(function (x) { if (x) el.appendChild(x); });
+      else el.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    }
+    return el;
+  }
+
+  function visivel(c) {
+    return (ui.fase === "todas" || c.fase === ui.fase) && (ui.area === "todas" || c.area === ui.area);
+  }
+  function idxCol(id) { for (var i = 0; i < COLUNAS.length; i++) if (COLUNAS[i].id === id) return i; return 0; }
+  function acharCartao(id) { for (var i = 0; i < estado.cartoes.length; i++) if (estado.cartoes[i].id === id) return estado.cartoes[i]; return null; }
+
+  function moverPara(id, col, antesDe) {
+    mudar(function () {
+      var i = estado.cartoes.findIndex(function (c) { return c.id === id; });
+      if (i < 0) return;
+      var c = estado.cartoes.splice(i, 1)[0];
+      c.col = col;
+      var j = antesDe ? estado.cartoes.findIndex(function (x) { return x.id === antesDe; }) : -1;
+      if (j < 0) estado.cartoes.push(c); else estado.cartoes.splice(j, 0, c);
+    });
+  }
+  function moverLado(id, delta) {
+    var c = acharCartao(id); if (!c) return;
+    var k = idxCol(c.col) + delta;
+    if (k < 0 || k >= COLUNAS.length) return;
+    ui.aberto = id;
+    moverPara(id, COLUNAS[k].id, null);
+    focarDepois(id);
+  }
+  function focarDepois(id) {
+    requestAnimationFrame(function () {
+      var el = document.querySelector('.card[data-id="' + id + '"] .titulo-btn');
+      if (el) el.focus();
+    });
+  }
+
+  // ----- Render -----
+  var app = document.getElementById("app");
+
+  function render() {
+    var scroll = window.scrollY;
+    app.textContent = "";
+    var editavel = !ui.somenteLeitura;
+
+    var total = estado.cartoes.length;
+    var feitos = estado.cartoes.filter(function (c) { return c.col === "feito"; }).length;
+    var mvp = estado.cartoes.filter(function (c) { return /^[0-7]$/.test(c.fase); });
+    var mvpFeitos = mvp.filter(function (c) { return c.col === "feito"; }).length;
+
+    app.appendChild(h("header", { class: "top" },
+      h("div", null,
+        h("h1", { text: "Kanban do shrink" }),
+        h("p", { text: "Desenvolvimento do software do painel, a partir de docs/specs/07-roadmap.md. As fases 0 a 7 fecham o MVP; OTA, o segundo provedor de IA, o plano B e o hardware v2 vêm depois." })
+      ),
+      h("div", { class: "meta" },
+        h("div", { text: "MVP: " + mvpFeitos + " de " + mvp.length + " cartões feitos" }),
+        h("div", { text: "Total: " + feitos + " de " + total })
+      )
+    ));
+
+    if (ui.conflito) {
+      app.appendChild(h("div", { class: "banner", role: "status" },
+        h("p", { text: "Outra versão do quadro foi salva antes das suas alterações. Elas ficaram guardadas nesta aba." }),
+        h("button", { class: "btn prim", type: "button", onclick: function () { var c = ui.conflito; ui.conflito = null; mudar(function () { estado.cartoes = c; }); }, text: "Reaplicar minhas alterações" }),
+        h("button", { class: "btn", type: "button", onclick: function () { ui.conflito = null; gravarStash(null); render(); }, text: "Descartar" })
+      ));
+    }
+    if (ui.somenteLeitura) {
+      app.appendChild(h("div", { class: "banner", role: "status" },
+        h("p", { text: "Você está vendo este quadro só para leitura. Quem tem permissão de edição pode mover e salvar os cartões." })
+      ));
+    } else if (ui.semSalvar) {
+      app.appendChild(h("div", { class: "banner", role: "status" },
+        h("p", { text: "Salvar não está disponível nesta visualização. Você pode mover cartões, mas as mudanças ficam só nesta aba." })
+      ));
+    }
+
+    // Progresso por fase
+    var fases = h("div", { class: "fases", role: "group", "aria-label": "Progresso por fase" });
+    FASES.forEach(function (f) {
+      var doFase = estado.cartoes.filter(function (c) { return c.fase === f[0]; });
+      if (!doFase.length) return;
+      var ok = doFase.filter(function (c) { return c.col === "feito"; }).length;
+      var pct = Math.round(ok / doFase.length * 100);
+      var on = ui.fase === f[0];
+      fases.appendChild(h("button", { class: "fase-btn", type: "button", "aria-pressed": on ? "true" : "false",
+        title: on ? "Mostrar todas as fases" : "Filtrar pela fase " + rotuloFase(f[0]),
+        onclick: function () { ui.fase = on ? "todas" : f[0]; render(); } },
+        h("span", { class: "lbl" }, h("b", { text: rotuloFase(f[0]) }), h("span", { text: ok + "/" + doFase.length })),
+        h("span", { class: "nome", text: f[1] }),
+        h("span", { class: "bar", "aria-hidden": "true" }, h("i", { style: "width:" + pct + "%" }))
+      ));
+    });
+    app.appendChild(fases);
+
+    // Filtro por área
+    var filtros = h("div", { class: "filtros", role: "group", "aria-label": "Filtrar por área" }, h("span", { class: "rot", text: "Área" }));
+    ["todas"].concat(AREAS).forEach(function (a) {
+      var on = ui.area === a;
+      filtros.appendChild(h("button", { class: "chip", type: "button", "aria-pressed": on ? "true" : "false",
+        onclick: function () { ui.area = a; render(); }, text: a === "todas" ? "Todas" : a }));
+    });
+    if (ui.fase !== "todas") {
+      filtros.appendChild(h("button", { class: "chip", type: "button", "aria-pressed": "true",
+        onclick: function () { ui.fase = "todas"; render(); }, text: rotuloFase(ui.fase) + " · " + nomeFase(ui.fase) + "  ×" }));
+    }
+    app.appendChild(filtros);
+
+    // Quadro
+    var board = h("div", { class: "board" });
+    COLUNAS.forEach(function (col, ci) {
+      var cards = estado.cartoes.filter(function (c) { return c.col === col.id; });
+      var vis = cards.filter(visivel);
+      var lista = h("div", { class: "lista", "data-col": col.id });
+      if (editavel) ligarDrop(lista, col.id);
+      if (!vis.length) lista.appendChild(h("div", { class: "vazio", text: cards.length ? "Nenhum cartão com esse filtro." : "Arraste um cartão para cá." }));
+      vis.forEach(function (c) { lista.appendChild(cartao(c, ci, editavel)); });
+
+      var secao = h("section", { class: "col", "data-col": col.id, "aria-label": col.nome },
+        h("div", { class: "col-head" }, h("h2", { text: col.nome }), h("span", { class: "n", text: vis.length === cards.length ? String(cards.length) : vis.length + "/" + cards.length })),
+        h("p", { class: "col-desc", text: col.desc }),
+        lista
+      );
+      if (editavel) secao.appendChild(formAdicionar(col.id));
+      board.appendChild(secao);
+    });
+    app.appendChild(board);
+
+    var leg = h("div", { class: "legenda" });
+    leg.appendChild(h("span", { text: "Clique no título para ver detalhes. Arraste entre colunas, ou use ‹ › para mover." }));
+    leg.appendChild(h("span", { text: "As referências (FW-7, T1, 05 §3…) apontam para docs/specs." }));
+    app.appendChild(leg);
+
+    // Barra de salvar
+    var n = alterados();
+    if (n && editavel) {
+      app.appendChild(h("div", { class: "savebar", role: "region", "aria-label": "Alterações" },
+        h("div", { class: "in" },
+          h("p", { text: ui.aviso || (n === 1 ? "1 cartão alterado, ainda não salvo." : n + " cartões alterados, ainda não salvos.") }),
+          h("button", { class: "btn", type: "button", disabled: ui.salvando, onclick: function () {
+            ui.aviso = null; ui.aberto = null; mudar(function () { estado = JSON.parse(JSON.stringify(salvo)); });
+          }, text: "Descartar" }),
+          ui.semSalvar ? null : h("button", { class: "btn prim", type: "button", disabled: ui.salvando, onclick: salvar, text: ui.salvando ? "Salvando…" : "Salvar quadro" })
+        )
+      ));
+    }
+    window.scrollTo(0, scroll);
+  }
+
+  function cartao(c, ci, editavel) {
+    var aberto = ui.aberto === c.id;
+    var el = h("article", { class: "card" + (aberto ? " aberto" : "") + (mudouCartao(c) ? " mudou" : ""), "data-id": c.id,
+      draggable: editavel ? "true" : null, style: "--area: var(--a-" + c.area + ")" },
+      h("div", { class: "card-top" },
+        h("span", { class: "tag-fase", text: rotuloFase(c.fase) }),
+        h("span", { class: "tag-area", text: c.area }),
+        c.ref ? h("span", { class: "tag-ref", text: c.ref }) : null
+      ),
+      h("h3", null, h("button", { class: "titulo-btn", type: "button", "aria-expanded": aberto ? "true" : "false",
+        onclick: function () { ui.aberto = aberto ? null : c.id; ui.excluir = null; render(); focarDepois(c.id); }, text: c.titulo }))
+    );
+    if (aberto) {
+      if (c.nota) el.appendChild(h("p", { class: "nota", text: c.nota }));
+      el.appendChild(h("p", { class: "nota", text: "Fase: " + rotuloFase(c.fase) + " · " + nomeFase(c.fase) }));
+    }
+    if (editavel) {
+      var acoes = h("div", { class: "acoes" });
+      if (aberto) {
+        if (ui.excluir === c.id) {
+          acoes.appendChild(h("span", { class: "nota", text: "Excluir este cartão?" }));
+          acoes.appendChild(h("button", { class: "mini perigo", type: "button", onclick: function () {
+            ui.excluir = null; ui.aberto = null;
+            mudar(function () { estado.cartoes = estado.cartoes.filter(function (x) { return x.id !== c.id; }); });
+          }, text: "Excluir" }));
+          acoes.appendChild(h("button", { class: "mini", type: "button", onclick: function () { ui.excluir = null; render(); }, text: "Cancelar" }));
+        } else {
+          acoes.appendChild(h("button", { class: "mini perigo", type: "button", onclick: function () { ui.excluir = c.id; render(); }, text: "Excluir" }));
+        }
+      }
+      acoes.appendChild(h("span", { class: "mover" },
+        h("button", { class: "mini", type: "button", disabled: ci === 0, "aria-label": "Mover para " + (COLUNAS[ci - 1] ? COLUNAS[ci - 1].nome : ""),
+          title: COLUNAS[ci - 1] ? "Mover para " + COLUNAS[ci - 1].nome : null, onclick: function () { moverLado(c.id, -1); }, text: "‹" }),
+        h("button", { class: "mini", type: "button", disabled: ci === COLUNAS.length - 1, "aria-label": "Mover para " + (COLUNAS[ci + 1] ? COLUNAS[ci + 1].nome : ""),
+          title: COLUNAS[ci + 1] ? "Mover para " + COLUNAS[ci + 1].nome : null, onclick: function () { moverLado(c.id, 1); }, text: "›" })
+      ));
+      el.appendChild(acoes);
+
+      el.addEventListener("dragstart", function (e) {
+        ui.arrastando = c.id; el.classList.add("arrastando");
+        try { e.dataTransfer.setData("text/plain", c.id); e.dataTransfer.effectAllowed = "move"; } catch (x) {}
+      });
+      el.addEventListener("dragend", function () { ui.arrastando = null; el.classList.remove("arrastando");
+        document.querySelectorAll(".lista.over").forEach(function (l) { l.classList.remove("over"); }); });
+    }
+    return el;
+  }
+
+  function ligarDrop(lista, colId) {
+    lista.addEventListener("dragover", function (e) { if (!ui.arrastando) return; e.preventDefault(); lista.classList.add("over"); });
+    lista.addEventListener("dragleave", function (e) { if (!lista.contains(e.relatedTarget)) lista.classList.remove("over"); });
+    lista.addEventListener("drop", function (e) {
+      e.preventDefault(); lista.classList.remove("over");
+      var id = ui.arrastando; if (!id) return;
+      var antes = null;
+      var cards = lista.querySelectorAll(".card:not(.arrastando)");
+      for (var i = 0; i < cards.length; i++) {
+        var r = cards[i].getBoundingClientRect();
+        if (e.clientY < r.top + r.height / 2) { antes = cards[i].getAttribute("data-id"); break; }
+      }
+      ui.arrastando = null;
+      moverPara(id, colId, antes);
+    });
+  }
+
+  function formAdicionar(colId) {
+    var box = h("div", { class: "add" });
+    if (ui.addCol !== colId) {
+      box.appendChild(h("button", { class: "add-btn", type: "button", onclick: function () { ui.addCol = colId; render();
+        requestAnimationFrame(function () { var i = document.getElementById("novo-titulo-" + colId); if (i) i.focus(); }); }, text: "+ Adicionar cartão" }));
+      return box;
+    }
+    var faseSel = h("select", { id: "novo-fase-" + colId, "aria-label": "Fase" });
+    FASES.forEach(function (f) { faseSel.appendChild(h("option", { value: f[0], text: rotuloFase(f[0]) + " · " + f[1] })); });
+    if (ui.fase !== "todas") faseSel.value = ui.fase;
+    var areaSel = h("select", { id: "novo-area-" + colId, "aria-label": "Área" });
+    AREAS.forEach(function (a) { areaSel.appendChild(h("option", { value: a, text: a })); });
+    if (ui.area !== "todas") areaSel.value = ui.area;
+    var titulo = h("input", { id: "novo-titulo-" + colId, type: "text", maxlength: "120", placeholder: "O que precisa ser feito", "aria-label": "Título do cartão", required: true });
+    var form = h("form", { onsubmit: function (e) {
+        e.preventDefault();
+        var t = titulo.value.trim(); if (!t) { titulo.focus(); return; }
+        var id = "u" + Date.now().toString(36);
+        ui.addCol = null;
+        mudar(function () { estado.cartoes.push({ id: id, titulo: t, fase: faseSel.value, area: areaSel.value, col: colId, ref: "", nota: "" }); });
+      } },
+      titulo,
+      h("div", { class: "linha" }, faseSel, areaSel),
+      h("div", { class: "linha" },
+        h("button", { class: "mini", type: "submit", text: "Adicionar" }),
+        h("button", { class: "mini", type: "button", onclick: function () { ui.addCol = null; render(); }, text: "Cancelar" }))
+    );
+    box.appendChild(form);
+    return box;
+  }
+
+  // ----- Salvar: regenera o documento a partir do estado -----
+  function documento(novo) {
+    var reset = "";
+    var hs = document.head && document.head.querySelector("style");
+    if (hs) reset = hs.textContent;
+    var estilo = document.getElementById("kb-style").textContent;
+    var js = document.getElementById("kb-js").textContent;
+    var json = JSON.stringify(novo).replace(/</g, "\\u003c");
+    return "<!doctype html><html><head><meta charset=utf8><meta name=viewport content=\"width=device-width,initial-scale=1,viewport-fit=cover\"><style>" + reset + "</style></head><body>" +
+      "<title>Kanban do shrink</title>\n<meta name=\"claude:viewport-fit-sides\" content=\"cover\">\n" +
+      "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap\">\n" +
+      "<style id=\"kb-style\">" + estilo + "</style>\n\n<div id=\"app\" class=\"wrap\"></div>\n\n" +
+      "<script type=\"application/json\" id=\"kb-estado\">" + json + "<\/script>\n\n" +
+      "<script id=\"kb-js\">" + js + "<\/script>\n</body></html>";
+  }
+
+  function salvar() {
+    if (!ns || ui.salvando) return;
+    var novo = { versao: 1, atualizadoEm: new Date().toISOString(), cartoes: estado.cartoes };
+    gravarStash({ base: salvo.atualizadoEm, novo: novo });
+    ui.salvando = true; ui.aviso = null; render();
+    ns.publish(documento(novo)).then(function () {
+      ui.aviso = "Quadro salvo. Recarregando…"; render();
+    }, function (err) {
+      ui.salvando = false;
+      var code = err && err.code;
+      if (code === "conflict") { ui.aviso = "Outra versão foi salva antes. Recarregando; suas alterações ficam guardadas."; }
+      else if (code === "not_writer" || code === "not_granted" || code === "consent_required" || code === "not_declared") { ui.somenteLeitura = true; ui.aviso = null; }
+      else if (code === "capability_disabled" || code === "capability_removed") { ui.semSalvar = true; ui.aviso = null; }
+      else if (code === "rate_limited") { ui.aviso = "Muitos salvamentos seguidos. Espere um minuto e salve de novo."; }
+      else { ui.aviso = "Não foi possível salvar agora. Suas alterações continuam aqui; tente de novo em instantes."; }
+      render();
+    });
+  }
+
+  render();
+
+  function conectar(ultima) {
+    if (window.claude && typeof window.claude.use === "function") {
+      window.claude.use("artifact").then(function (a) { ns = a; if (!a) { ui.semSalvar = true; render(); } }, function () { ui.semSalvar = true; render(); });
+    } else if (!ultima) {
+      if (document.readyState === "complete") setTimeout(function () { conectar(true); }, 1500);
+      else window.addEventListener("load", function () { setTimeout(function () { conectar(true); }, 300); });
+    } else { ui.semSalvar = true; render(); }
+  }
+  conectar(false);
+})();
+</script>

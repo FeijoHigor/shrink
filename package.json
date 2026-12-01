@@ -1,0 +1,27 @@
+{
+  "name": "shrink",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/contracts",
+    "backend"
+  ],
+  "scripts": {
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev": "npm run dev -w backend",
+    "cli": "npm run cli -w backend --",
+    "painel-simulado": "npm run painel-simulado -w backend --",
+    "schema": "npm run schema -w @shrink/contracts"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

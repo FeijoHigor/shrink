@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Consumo do Claude</title>
+  <style>
+    :root {
+      --bg: #282a36; --card: #343746; --fg: #f8f8f2; --muted: #a4a8c0;
+      --ok: #50fa7b; --warn: #f1fa8c; --bad: #ff5555; --track: #44475a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--bg); color: var(--fg);
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      display: grid; place-items: center; padding: 24px;
+    }
+    main { width: min(520px, 100%); }
+    h1 { font-size: 18px; margin: 0 0 4px; }
+    .sub { color: var(--muted); font-size: 12px; margin-bottom: 20px; }
+    .card { background: var(--card); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
+    .linha { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+    .nome { font-size: 14px; }
+    .pct { font-size: 22px; font-weight: 700; }
+    .barra { height: 10px; background: var(--track); border-radius: 5px; overflow: hidden; }
+    .barra > div { height: 100%; border-radius: 5px; transition: width .4s; }
+    .reset { color: var(--muted); font-size: 12px; margin-top: 8px; }
+    .erro { background: #4a2a2e; color: #ffb3b3; }
+    button {
+      background: var(--track); color: var(--fg); border: 0; border-radius: 6px;
+      padding: 8px 12px; font: inherit; font-size: 12px; cursor: pointer;
+    }
+    button:hover { filter: brightness(1.2); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Consumo do Claude</h1>
+    <div class="sub" id="sub">carregando…</div>
+    <div id="lista"></div>
+    <button id="atualizar">Atualizar agora</button>
+  </main>
+
+  <script>
+    const token = new URLSearchParams(location.search).get("token") || "";
+    const lista = document.getElementById("lista");
+    const sub = document.getElementById("sub");
+
+    const cor = (p) => (p >= 90 ? "var(--bad)" : p >= 70 ? "var(--warn)" : "var(--ok)");
+
+    function falta(iso) {
+      if (!iso) return "";
+      const ms = new Date(iso) - Date.now();
+      if (ms <= 0) return "resetando…";
+      const h = Math.floor(ms / 3.6e6), m = Math.floor((ms % 3.6e6) / 6e4);
+      const d = Math.floor(h / 24);
+      const quando = new Date(iso).toLocaleString("pt-BR", { weekday: "short", hour: "2-digit", minute: "2-digit" });
+      return `reseta em ${d ? `${d}d ${h % 24}h` : `${h}h ${m}min`} (${quando})`;
+    }
+
+    function card(j) {
+      return `<div class="card">
+        <div class="linha"><span class="nome">${j.nome}</span><span class="pct" style="color:${cor(j.percentual)}">${j.percentual}%</span></div>
+        <div class="barra"><div style="width:${j.percentual}%;background:${cor(j.percentual)}"></div></div>
+        <div class="reset">${falta(j.resetaEm)}</div>
+      </div>`;
+    }
+
+    async function carregar(forcar = false) {
+      try {
+        const r = await fetch(`/api/usage${forcar ? "?refresh=1" : ""}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.erro || r.statusText);
+
+        let html = d.janelas.map(card).join("");
+        if (d.creditosExtras) {
+          const c = d.creditosExtras;
+          html += `<div class="card"><div class="linha"><span class="nome">Créditos extras</span>
+            <span class="pct">${c.usados ?? 0}${c.limiteMensal ? ` / ${c.limiteMensal}` : ""}</span></div></div>`;
+        }
+        lista.innerHTML = html || `<div class="card">Nenhuma janela de limite retornada.</div>`;
+        sub.textContent = `atualizado ${new Date(d.atualizadoEm).toLocaleTimeString("pt-BR")}`;
+      } catch (e) {
+        lista.innerHTML = `<div class="card erro">${e.message}</div>`;
+        sub.textContent = "erro ao consultar";
+      }
+    }
+
+    document.getElementById("atualizar").onclick = () => carregar(true);
+    carregar();
+    setInterval(carregar, 60_000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+{
+  "v": 1,
+  "geradoEm": "2026-11-25T14:05:00Z",
+  "config": {
+    "tz": "<-03>3",
+    "tzNome": "America/Sao_Paulo",
+    "intervaloSyncS": 300,
+    "intervaloClaudeS": 300,
+    "ordem": [
+      "clima",
+      "ia",
+      "tarefas"
+    ],
+    "telaInicial": "clima"
+  },
+  "telas": [
+    {
+      "id": "clima",
+      "tipo": "clima",
+      "titulo": "Clima",
+      "atualizadoEm": "2026-11-25T13:45:00Z",
+      "erro": null,
+      "dados": {
+        "local": "São José dos Campos, SP",
+        "agora": {
+          "temp": "24°",
+          "condicao": "Parcialmente nublado",
+          "icone": "nublado_parcial",
+          "sensacao": "25°"
+        },
+        "hoje": {
+          "min": "18°",
+          "max": "27°",
+          "chuva": "40%",
+          "resumo": "Pancadas de chuva forte com trovoadas à tarde e à noite"
+        },
+        "horas": [
+          {
+            "h": "15h",
+            "temp": "-10°",
+            "icone": "chuva_forte",
+            "chuva": "100%"
+          },
+          {
+            "h": "18h",
+            "temp": "-10°",
+            "icone": "chuva_forte",
+            "chuva": "100%"
+          },
+          {
+            "h": "21h",
+            "temp": "-10°",
+            "icone": "chuva_forte",
+            "chuva": "100%"
+          },
+          {
+            "h": "00h",
+            "temp": "-10°",
+            "icone": "chuva_forte",
+            "chuva": "100%"
+          },
+          {
+            "h": "03h",
+            "temp": "-10°",
+            "icone": "chuva_forte",
+            "chuva": "100%"
+          },
+          {
+            "h": "06h",
+            "temp": "-10°",
+            "icone": "chuva_forte",
+            "chuva": "100%"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ia",
+      "tipo": "ia",
+      "titulo": "Uso de IA",
+      "erro": null,
+      "provedores": [
+        {
+          "id": "claude",
+          "nome": "Claude",
+          "fonte": "dispositivo"
+        }
+      ]
+    },
+    {
+      "id": "tarefas",
+      "tipo": "tarefas",
+      "titulo": "Tarefas",
+      "atualizadoEm": "2026-11-25T14:02:11Z",
+      "erro": null,
+      "dados": {
+        "total": 12,
+        "itens": [
+          {
+            "id": "t_01JDXQ4Z8M00000000000000",
+            "texto": "Tarefa 1: revisão do orçamento da caixa, ação já combinada com a área téc",
+            "prazo": "23/11",
+            "atrasada": true
+          },
+          {
+            "id": "t_01JDXQ4Z8M00000000000001",
+            "texto": "Tarefa 2: revisão do orçamento da caixa, ação já combinada com a área téc",
+            "prazo": "ontem",
+            "atrasada": true
+          },
+          {
+            "id": "t_01JDXQ4Z8M00000000000002",
+            "texto": "Tarefa 3: revisão do orçamento da caixa, ação já combinada com a área téc",
+            "prazo": "hoje",
+            "atrasada": false
+          },
+          {
+            "id": "t_01JDXQ4Z8M00000000000003",
+            "texto": "Tarefa 4: revisão do orçamento da caixa, ação já combinada com a área téc",
+            "prazo": "amanhã",
+            "atrasada": false
+          },
+          {
+            "id": "t_01JDXQ4Z8M00000000000004",
+            "texto": "Tarefa 5: revisão do orçamento da caixa, ação já combinada com a área téc",
+            "prazo": "qui",
+            "atrasada": false
+          },
+          {
+            "id": "t_01JDXQ4Z8M00000000000005",
+            "texto": "Tarefa 6: revisão do orçamento da caixa, ação já combinada com a área téc",
+            "prazo": "sáb",
+            "atrasada": false
+          },
+          {
+            "id": "t_01JDXQ4Z8M00000000000006",
+            "texto": "Tarefa 7: revisão do orçamento da caixa, ação já combinada com a área téc",
+            "prazo": "05/12",
+            "atrasada": false
+          }
+        ]
+      }
+    }
+  ]
+}

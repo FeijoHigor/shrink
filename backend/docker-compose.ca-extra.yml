@@ -1,0 +1,17 @@
+# Só para máquinas atrás de proxy TLS (ex.: Zscaler), onde o container não confia no CA do proxy.
+# Não use no VPS.
+#   docker compose -f docker-compose.yml -f docker-compose.ca-extra.yml up -d --build
+# CA_BUNDLE padrão: o bundle do sistema do host (Debian/Ubuntu), que já inclui o CA do proxy.
+services:
+  backend:
+    build:
+      secrets:
+        - ca_extra
+    environment:
+      NODE_EXTRA_CA_CERTS: /etc/ssl/ca-extra.pem
+    volumes:
+      - ${CA_BUNDLE:-/etc/ssl/certs/ca-certificates.crt}:/etc/ssl/ca-extra.pem:ro
+
+secrets:
+  ca_extra:
+    file: ${CA_BUNDLE:-/etc/ssl/certs/ca-certificates.crt}

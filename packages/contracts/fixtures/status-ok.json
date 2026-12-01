@@ -1,0 +1,10 @@
+{
+  "fw": "0.3.0",
+  "uptimeS": 86400,
+  "heapLivre": 112000,
+  "heapMinimo": 61000,
+  "wifi": { "ssid": "Casa", "rssi": -67 },
+  "telaAtual": "ia",
+  "claude": { "status": "ok", "ultimoOkEm": "2026-11-25T14:00:00Z", "ultimoHttp": 200 },
+  "ultimoErro": null
+}

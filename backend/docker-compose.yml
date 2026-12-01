@@ -1,0 +1,46 @@
+# Uso (dentro de backend/):
+#   cp .env.example .env   # e preencha JWT_SECRET e ALLOWED_EMAILS
+#   docker compose up -d --build
+#   curl -k https://localhost/health
+name: shrink
+
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_PATH: /data/shrink.db
+      BACKUP_DIR: /data/backups
+      TRUST_PROXY: "1"
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET em backend/.env (openssl rand -hex 32)}
+      ALLOWED_EMAILS: ${ALLOWED_EMAILS:?defina ALLOWED_EMAILS em backend/.env}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-shrink <login@exemplo.com>}
+    volumes:
+      - dados:/data
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2.10
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      DOMINIO: ${DOMINIO:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  dados:
+  caddy_data:
+  caddy_config:

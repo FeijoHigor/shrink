@@ -1,0 +1,28 @@
+# Node
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Segredos
+.env
+.env.*
+!.env.example
+secrets.h
+
+# Banco local
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+backend/data/
+backend/out/
+
+# PlatformIO
+.pio/
+.vscode/.browse*
+.vscode/ipch
+
+# SO / editor
+.DS_Store
+*.swp

@@ -1,0 +1,614 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "v": {
+      "type": "number",
+      "const": 1
+    },
+    "geradoEm": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "config": {
+      "type": "object",
+      "properties": {
+        "tz": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "tzNome": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "intervaloSyncS": {
+          "type": "integer",
+          "minimum": 120,
+          "maximum": 3600
+        },
+        "intervaloClaudeS": {
+          "type": "integer",
+          "minimum": 300,
+          "maximum": 3600
+        },
+        "ordem": {
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          }
+        },
+        "telaInicial": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        }
+      },
+      "required": [
+        "tz",
+        "tzNome",
+        "intervaloSyncS",
+        "intervaloClaudeS",
+        "ordem",
+        "telaInicial"
+      ],
+      "additionalProperties": false
+    },
+    "telas": {
+      "maxItems": 6,
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "tipo": {
+                "type": "string",
+                "const": "clima"
+              },
+              "titulo": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "atualizadoEm": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "erro": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "codigo": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                      },
+                      "mensagem": {
+                        "type": "string",
+                        "maxLength": 80
+                      }
+                    },
+                    "required": [
+                      "codigo",
+                      "mensagem"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "dados": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "local": {
+                        "type": "string",
+                        "maxLength": 80
+                      },
+                      "agora": {
+                        "type": "object",
+                        "properties": {
+                          "temp": {
+                            "type": "string",
+                            "maxLength": 80
+                          },
+                          "condicao": {
+                            "type": "string",
+                            "maxLength": 80
+                          },
+                          "icone": {
+                            "type": "string",
+                            "enum": [
+                              "sol",
+                              "lua",
+                              "nublado_parcial",
+                              "nublado",
+                              "neblina",
+                              "garoa",
+                              "chuva",
+                              "chuva_forte",
+                              "neve",
+                              "tempestade",
+                              "desconhecido"
+                            ]
+                          },
+                          "sensacao": {
+                            "type": "string",
+                            "maxLength": 80
+                          }
+                        },
+                        "required": [
+                          "temp",
+                          "condicao",
+                          "icone",
+                          "sensacao"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "hoje": {
+                        "type": "object",
+                        "properties": {
+                          "min": {
+                            "type": "string",
+                            "maxLength": 80
+                          },
+                          "max": {
+                            "type": "string",
+                            "maxLength": 80
+                          },
+                          "chuva": {
+                            "type": "string",
+                            "maxLength": 80
+                          },
+                          "resumo": {
+                            "type": "string",
+                            "maxLength": 80
+                          }
+                        },
+                        "required": [
+                          "min",
+                          "max",
+                          "chuva",
+                          "resumo"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "horas": {
+                        "maxItems": 6,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "h": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "temp": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "icone": {
+                              "type": "string",
+                              "enum": [
+                                "sol",
+                                "lua",
+                                "nublado_parcial",
+                                "nublado",
+                                "neblina",
+                                "garoa",
+                                "chuva",
+                                "chuva_forte",
+                                "neve",
+                                "tempestade",
+                                "desconhecido"
+                              ]
+                            },
+                            "chuva": {
+                              "type": "string",
+                              "maxLength": 80
+                            }
+                          },
+                          "required": [
+                            "h",
+                            "temp",
+                            "icone",
+                            "chuva"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "local",
+                      "agora",
+                      "hoje",
+                      "horas"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "tipo",
+              "titulo",
+              "atualizadoEm",
+              "erro",
+              "dados"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "tipo": {
+                "type": "string",
+                "const": "ia"
+              },
+              "titulo": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "erro": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "codigo": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                      },
+                      "mensagem": {
+                        "type": "string",
+                        "maxLength": 80
+                      }
+                    },
+                    "required": [
+                      "codigo",
+                      "mensagem"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "provedores": {
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 11
+                        },
+                        "nome": {
+                          "type": "string",
+                          "maxLength": 80
+                        },
+                        "fonte": {
+                          "type": "string",
+                          "const": "dispositivo"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "nome",
+                        "fonte"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 11
+                        },
+                        "nome": {
+                          "type": "string",
+                          "maxLength": 80
+                        },
+                        "fonte": {
+                          "type": "string",
+                          "const": "backend"
+                        },
+                        "snapshot": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "provedor": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 11
+                                },
+                                "atualizadoEm": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ok",
+                                    "nao_configurado",
+                                    "reconectar",
+                                    "bloqueado",
+                                    "erro"
+                                  ]
+                                },
+                                "mensagem": {
+                                  "type": "string",
+                                  "maxLength": 80
+                                },
+                                "janelas": {
+                                  "maxItems": 4,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 15
+                                      },
+                                      "nome": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 23
+                                      },
+                                      "percentual": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 100
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "resetaEm": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "usado": {
+                                        "type": "number"
+                                      },
+                                      "limite": {
+                                        "type": "number"
+                                      },
+                                      "unidade": {
+                                        "type": "string",
+                                        "enum": [
+                                          "%",
+                                          "USD",
+                                          "tokens",
+                                          "req"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "nome",
+                                      "percentual",
+                                      "resetaEm"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "provedor",
+                                "atualizadoEm",
+                                "status",
+                                "janelas"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "nome",
+                        "fonte",
+                        "snapshot"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "tipo",
+              "titulo",
+              "erro",
+              "provedores"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "tipo": {
+                "type": "string",
+                "const": "tarefas"
+              },
+              "titulo": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "atualizadoEm": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "erro": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "codigo": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                      },
+                      "mensagem": {
+                        "type": "string",
+                        "maxLength": 80
+                      }
+                    },
+                    "required": [
+                      "codigo",
+                      "mensagem"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "dados": {
+                "type": "object",
+                "properties": {
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "itens": {
+                    "maxItems": 7,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        "texto": {
+                          "type": "string",
+                          "maxLength": 80
+                        },
+                        "prazo": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "atrasada": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "texto",
+                        "prazo",
+                        "atrasada"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "total",
+                  "itens"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "tipo",
+              "titulo",
+              "atualizadoEm",
+              "erro",
+              "dados"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "v",
+    "geradoEm",
+    "config",
+    "telas"
+  ],
+  "additionalProperties": false
+}
