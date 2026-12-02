@@ -6,7 +6,7 @@
     "scheme": "shrink",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "android": {
       "package": "dev.shrink.app",
       "adaptiveIcon": {

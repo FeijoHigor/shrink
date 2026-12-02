@@ -31,7 +31,14 @@ O Android bloqueia HTTP sem TLS em builds de release. O dev build aceita, então
 
 ### Navegador (só para mexer na interface)
 
-`npm run web -w @shrink/app` abre o app em `localhost:8081`. O backend não manda CORS (o app nativo não precisa), então no navegador é preciso um proxy local que acrescente os headers, e `EXPO_PUBLIC_API_URL` apontando para ele. No navegador a sessão fica no `localStorage`, que não é seguro: use só com o backend de dev.
+O backend não manda CORS, porque o app nativo não precisa. Para abrir o app no navegador, suba antes um proxy local que acrescenta os headers:
+
+```bash
+node app/scripts/proxy-cors.mjs                                   # :3001 → :3000
+EXPO_PUBLIC_API_URL=http://localhost:3001/v1 npm run web -w @shrink/app   # http://localhost:8081
+```
+
+No navegador a sessão fica no `localStorage`, que não é seguro. Use só com o backend de dev.
 
 ## Entrar
 
