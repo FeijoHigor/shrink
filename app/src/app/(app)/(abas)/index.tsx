@@ -2,7 +2,9 @@
  * Início (APP-7). Artboards "Início · tudo ok" e "Início · offline + reconectar".
  * Sem painel na conta, o herói usa o texto de "Painel · nenhum painel".
  */
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
+import { setStatusBarStyle } from "expo-status-bar";
+import { useCallback } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useClima } from "@/api/clima";
@@ -11,7 +13,7 @@ import { mensagemDeErro } from "@/erros";
 import { atrasada } from "@/tarefas/painel";
 import { useTarefas } from "@/tarefas/consultas";
 import { LIMITE_TAREFAS_NA_TELA as LIMITE_NO_PAINEL } from "@shrink/contracts";
-import { fonte, useCores } from "@/tema";
+import { fonte, useCores, useEscuro } from "@/tema";
 import { Aviso, Botao, Secao, Status, T } from "@/ui/base";
 import { Chip, Circulo, Heroi, MiniPainel, PilulaPainel, Recolhivel, Tag, Widget, WidgetSub, WidgetValor } from "@/ui/inicio";
 
@@ -23,6 +25,15 @@ export default function Inicio() {
   const config = useConfiguracoes();
   const tarefas = useTarefas();
   const clima = useClima(config.data?.local);
+  const escuro = useEscuro();
+
+  // O herói é `noite` nos dois temas: ícones claros na barra de status enquanto o Início está na frente.
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle("light");
+      return () => setStatusBarStyle(escuro ? "light" : "dark");
+    }, [escuro]),
+  );
 
   const d = painelPrincipal(dispositivos.data);
   const st = d?.status ?? null;

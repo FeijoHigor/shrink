@@ -19,7 +19,19 @@ export const FONTES = {
   Oswald_500Medium,
 };
 
-/** Cores do tema do sistema (claro/escuro), como o `data-theme` dos protótipos. */
+/**
+ * Tema forçado só no app, para testar: `EXPO_PUBLIC_TEMA=light|dark` ao subir o Metro.
+ * Nunca mude o tema do celular por adb para isso.
+ */
+const TEMA_FORCADO = process.env.EXPO_PUBLIC_TEMA === "light" || process.env.EXPO_PUBLIC_TEMA === "dark" ? process.env.EXPO_PUBLIC_TEMA : null;
+
+/** true no tema escuro: o do sistema, ou o forçado por `EXPO_PUBLIC_TEMA`. */
+export function useEscuro(): boolean {
+  const sistema = useColorScheme();
+  return (TEMA_FORCADO ?? sistema) === "dark";
+}
+
+/** Cores do tema (claro/escuro), como o `data-theme` dos protótipos. */
 export function useCores(): Cores {
-  return useColorScheme() === "dark" ? temas.dark : temas.light;
+  return useEscuro() ? temas.dark : temas.light;
 }

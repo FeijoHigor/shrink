@@ -5,11 +5,10 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useEffect } from "react";
-import { useColorScheme } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { FalhaApi } from "@shrink/contracts";
 import { sessao, useSessao } from "@/sessao";
-import { FONTES, useCores } from "@/tema";
+import { FONTES, useCores, useEscuro } from "@/tema";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -26,7 +25,7 @@ const queryClient = new QueryClient({
 export default function Raiz() {
   const estado = useSessao();
   const c = useCores();
-  const escuro = useColorScheme() === "dark";
+  const escuro = useEscuro();
   const [fontesProntas, erroFontes] = useFonts(FONTES);
 
   useEffect(() => {
