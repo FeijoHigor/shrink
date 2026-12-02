@@ -1,12 +1,20 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+/** Localização (APP-5, F5). Artboard "Localização · busca". */
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import * as Location from "expo-location";
+import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
-import { buscarCidades, type Lugar } from "@/api/geocoding";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import type { LocalConfig } from "@shrink/contracts";
+import { buscarCidades, nomeCurto, type Lugar } from "@/api/geocoding";
+import { useConfiguracoes } from "@/dados";
 import { mensagemDeErro } from "@/erros";
 import { comApi } from "@/sessao";
-import { Cartao, Campo, cores, Erro, estilos, Rotulo } from "@/ui";
+import { fonte, useCores } from "@/tema";
+import { Aviso, Botao, Campo, Cartao, Divisor, Item, T, Topo } from "@/ui/base";
+import { Icone } from "@/ui/Icone";
+import { useQuery } from "@tanstack/react-query";
 
-/** Espera o usuário parar de digitar. */
 function useAtrasado<T>(valor: T, ms: number): T {
   const [v, setV] = useState(valor);
   useEffect(() => {
@@ -16,13 +24,34 @@ function useAtrasado<T>(valor: T, ms: number): T {
   return v;
 }
 
-/** APP-5 / F5: busca por nome no Geocoding do Open-Meteo e grava no backend. */
+/** "Usar minha localização": GPS do celular, nome pelo geocoder do sistema, fuso do celular. */
+async function lugarAtual(): Promise<Lugar> {
+  const perm = await Location.requestForegroundPermissionsAsync();
+  if (!perm.granted) throw new Error("Sem permissão de localização. Busque a cidade pelo nome.");
+  const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+  const [end] = await Location.reverseGeocodeAsync(pos.coords).catch(() => []);
+  const cidade = end?.city || end?.subregion || end?.district || "Minha localização";
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const local: LocalConfig = {
+    nome: nomeCurto(cidade, end?.region ?? undefined, end?.isoCountryCode ?? undefined, end?.country ?? undefined),
+    lat: Math.round(pos.coords.latitude * 1e4) / 1e4,
+    lon: Math.round(pos.coords.longitude * 1e4) / 1e4,
+    tzNome: tz,
+  };
+  return { id: -1, cidade, regiao: [end?.region, end?.country].filter(Boolean).join(", "), local };
+}
+
 export default function Localizacao() {
+  const c = useCores();
+  const router = useRouter();
   const qc = useQueryClient();
   const [termo, setTermo] = useState("");
+  const [escolhido, setEscolhido] = useState<Lugar | null>(null);
+  const [erroGps, setErroGps] = useState<string | null>(null);
+  const [buscandoGps, setBuscandoGps] = useState(false);
   const termoBusca = useAtrasado(termo.trim(), 400);
 
-  const config = useQuery({ queryKey: ["configuracoes"], queryFn: () => comApi((api) => api.configuracoes.obter()) });
+  const config = useConfiguracoes();
   const busca = useQuery({
     queryKey: ["geocoding", termoBusca],
     queryFn: ({ signal }) => buscarCidades(termoBusca, signal),
@@ -33,61 +62,118 @@ export default function Localizacao() {
     mutationFn: (l: Lugar) => comApi((api) => api.configuracoes.definirLocal(l.local)),
     onSuccess: (nova) => {
       qc.setQueryData(["configuracoes"], nova);
-      setTermo("");
+      router.back();
     },
   });
 
   const atual = config.data?.local;
+  const resultados = termoBusca.length >= 2 ? (busca.data ?? []) : [];
+  const nomePainel = escolhido?.local.nome.split(",")[0]?.trim();
 
   return (
-    <View style={[estilos.tela, estilos.conteudo]}>
-      <Rotulo>Cidade do painel</Rotulo>
-      <Cartao>
-        {config.isPending ? (
-          <ActivityIndicator color={cores.destaque} />
-        ) : atual ? (
-          <>
-            <Text style={[estilos.texto, { fontWeight: "700", fontSize: 18 }]}>{atual.nome}</Text>
-            <Text style={estilos.suave}>
-              {atual.lat.toFixed(2)}, {atual.lon.toFixed(2)} · {atual.tzNome}
-            </Text>
-          </>
-        ) : (
-          <Text style={estilos.texto}>Ainda não definida. O painel mostra "Defina a localização no app".</Text>
-        )}
-        <Erro>{config.error ? mensagemDeErro(config.error) : null}</Erro>
-      </Cartao>
-      {salvar.isSuccess ? (
-        <Text style={[estilos.suave, { color: cores.ok }]}>
-          Salvo. O painel mostra a cidade nova no próximo sync (até 5 min, ou segure ◀ ▶ por 2 s).
-        </Text>
-      ) : null}
-      <Erro>{salvar.error ? mensagemDeErro(salvar.error) : null}</Erro>
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.papel }}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
+        <Topo titulo="Localização" />
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, gap: 16, paddingHorizontal: 16, paddingBottom: 24 }}>
+          <T cor="tinta2">
+            {atual ? (
+              <>
+                O clima do painel usa esta cidade. Atual: <Text style={{ fontFamily: fonte.texto600, color: c.tinta }}>{atual.nome}</Text>.
+              </>
+            ) : (
+              "O clima do painel usa esta cidade. Ainda não há uma: o painel mostra \"Defina a localização no app\"."
+            )}
+          </T>
 
-      <Rotulo>Trocar</Rotulo>
-      <Campo value={termo} onChangeText={setTermo} placeholder="Buscar cidade (ex.: Curitiba)" autoCorrect={false} />
-      {busca.isFetching ? <ActivityIndicator color={cores.destaque} /> : null}
-      <Erro>{busca.error ? mensagemDeErro(busca.error) : null}</Erro>
-      {busca.data && busca.data.length === 0 && termoBusca.length >= 2 ? (
-        <Text style={estilos.suave}>Nenhuma cidade encontrada.</Text>
-      ) : null}
-      <FlatList
-        data={termoBusca.length >= 2 ? (busca.data ?? []) : []}
-        keyExtractor={(l) => String(l.id)}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ gap: 8 }}
-        renderItem={({ item }) => (
-          <Pressable
-            accessibilityRole="button"
-            disabled={salvar.isPending}
-            onPress={() => salvar.mutate(item)}
-            style={({ pressed }) => [estilos.cartao, { gap: 2 }, pressed && { opacity: 0.6 }]}
-          >
-            <Text style={[estilos.texto, { fontWeight: "600" }]}>{item.cidade}</Text>
-            <Text style={estilos.suave}>{item.regiao || "—"}</Text>
-          </Pressable>
-        )}
-      />
-    </View>
+          <Campo
+            rotulo="Buscar cidade"
+            icone="busca"
+            value={termo}
+            onChangeText={(t) => {
+              setTermo(t);
+              setEscolhido(null);
+            }}
+            placeholder="Curitiba"
+            autoCorrect={false}
+            returnKeyType="search"
+            acao={
+              termo ? (
+                <Pressable accessibilityRole="button" accessibilityLabel="Limpar" hitSlop={10} onPress={() => { setTermo(""); setEscolhido(null); }}>
+                  <Icone nome="fechar" tamanho={20} cor={c.tinta2} />
+                </Pressable>
+              ) : null
+            }
+          />
+
+          {busca.isFetching ? <ActivityIndicator color={c.tinta} /> : null}
+          {busca.error ? <Aviso tipo="erro" titulo="Busca indisponível">Sem conexão com a busca de cidades. Tente de novo.</Aviso> : null}
+          {termoBusca.length >= 2 && busca.data && busca.data.length === 0 ? (
+            <T v="legenda" cor="tinta2">Nenhuma cidade com esse nome. Confira a grafia ou tente sem acento.</T>
+          ) : null}
+
+          {resultados.length > 0 ? (
+            <Cartao>
+              {resultados.map((l, i) => (
+                <View key={l.id}>
+                  {i > 0 ? <Divisor /> : null}
+                  <Item icone="local" titulo={l.cidade} sub={l.regiao || undefined} selecionado={escolhido?.id === l.id} onPress={() => setEscolhido(l)} />
+                </View>
+              ))}
+            </Cartao>
+          ) : null}
+
+          {escolhido?.id === -1 ? (
+            <Cartao>
+              <Item icone="local" titulo={escolhido.cidade} sub={escolhido.regiao || undefined} selecionado />
+            </Cartao>
+          ) : null}
+
+          {Platform.OS !== "web" ? (
+            <Botao
+              titulo="Usar minha localização"
+              textoCarregando="Localizando…"
+              variante="secundario"
+              icone="mira"
+              bloco
+              carregando={buscandoGps}
+              onPress={async () => {
+                setErroGps(null);
+                setBuscandoGps(true);
+                try {
+                  setTermo("");
+                  setEscolhido(await lugarAtual());
+                } catch (e) {
+                  setErroGps(e instanceof Error ? e.message : "Não deu para achar sua localização.");
+                } finally {
+                  setBuscandoGps(false);
+                }
+              }}
+            />
+          ) : null}
+          {erroGps ? <Aviso tipo="aviso" titulo="Localização indisponível">{erroGps}</Aviso> : null}
+
+          <View style={{ flexGrow: 1 }} />
+          {salvar.error ? <Aviso tipo="erro" titulo="Não deu para salvar">{mensagemDeErro(salvar.error)}</Aviso> : null}
+          {escolhido ? (
+            <Aviso elevado>
+              {`O painel mostra "${nomePainel}" e a previsão nova no próximo sync, em até 5 min. Os horários seguem o fuso da cidade.`}
+            </Aviso>
+          ) : null}
+          <Botao
+            titulo={escolhido ? `Salvar ${escolhido.cidade}` : "Salvar"}
+            textoCarregando="Salvando…"
+            bloco
+            disabled={!escolhido}
+            carregando={salvar.isPending}
+            onPress={() => escolhido && salvar.mutate(escolhido)}
+          />
+          {!escolhido ? (
+            <T v="legenda" cor="tinta2" style={{ textAlign: "center" }}>
+              Escolha uma cidade da lista para salvar.
+            </T>
+          ) : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

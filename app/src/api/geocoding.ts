@@ -32,10 +32,11 @@ const UF: Record<string, string> = {
   "Santa Catarina": "SC", "São Paulo": "SP", Sergipe: "SE", Tocantins: "TO",
 };
 
-function nomeCurto(r: ResultadoBruto): string {
-  const uf = r.country_code === "BR" && r.admin1 ? UF[r.admin1] : undefined;
-  const nome = uf ? `${r.name}, ${uf}` : r.country && r.country_code !== "BR" ? `${r.name}, ${r.country}` : r.name;
-  return nome.length <= 80 ? nome : r.name.slice(0, 80);
+/** Nome que vai para o backend: "Curitiba, PR" no Brasil, "Lisboa, Portugal" fora. */
+export function nomeCurto(cidade: string, regiao?: string, codigoPais?: string, pais?: string): string {
+  const uf = codigoPais === "BR" && regiao ? (UF[regiao] ?? (regiao.length === 2 ? regiao : undefined)) : undefined;
+  const nome = uf ? `${cidade}, ${uf}` : pais && codigoPais !== "BR" ? `${cidade}, ${pais}` : cidade;
+  return nome.length <= 80 ? nome : cidade.slice(0, 80);
 }
 
 export async function buscarCidades(termo: string, sinal?: AbortSignal): Promise<Lugar[]> {
@@ -50,7 +51,7 @@ export async function buscarCidades(termo: string, sinal?: AbortSignal): Promise
     cidade: x.name,
     regiao: [x.admin1, x.country].filter(Boolean).join(", "),
     local: {
-      nome: nomeCurto(x),
+      nome: nomeCurto(x.name, x.admin1, x.country_code, x.country),
       lat: Math.round(x.latitude * 1e4) / 1e4,
       lon: Math.round(x.longitude * 1e4) / 1e4,
       // Sem fuso no resultado (raro): o backend aceita UTC.

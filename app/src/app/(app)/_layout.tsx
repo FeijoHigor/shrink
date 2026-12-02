@@ -1,25 +1,14 @@
-import { Tabs } from "expo-router";
-import { Text, type ColorValue } from "react-native";
-import { cores } from "@/ui";
+import { Stack } from "expo-router";
+import { useCores } from "@/tema";
 
-const icone = (glifo: string) =>
-  function Icone({ color }: { color: ColorValue }) {
-    return <Text style={{ color, fontSize: 20 }}>{glifo}</Text>;
-  };
-
+/** Abas (Início, Tarefas, Claude, Painel) e as telas que abrem por cima delas, sem navegação inferior. */
 export default function LayoutApp() {
+  const c = useCores();
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: cores.destaque,
-        headerStyle: { backgroundColor: cores.fundo },
-        headerShadowVisible: false,
-        sceneStyle: { backgroundColor: cores.fundo },
-      }}
-    >
-      <Tabs.Screen name="index" options={{ title: "Início", tabBarIcon: icone("◫") }} />
-      <Tabs.Screen name="tarefas" options={{ title: "Tarefas", tabBarIcon: icone("☑") }} />
-      <Tabs.Screen name="local" options={{ title: "Localização", tabBarIcon: icone("⌖") }} />
-    </Tabs>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.papel } }}>
+      <Stack.Screen name="(abas)" />
+      <Stack.Screen name="local" />
+      <Stack.Screen name="sincronizar" options={{ presentation: "modal" }} />
+    </Stack>
   );
 }
