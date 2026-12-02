@@ -1,16 +1,34 @@
 # shrink · app
 
-App Android em Expo (SDK 58, dev build) com Expo Router e TanStack Query. Cobre a **Fase 5** do [roadmap](../docs/specs/07-roadmap.md): login por e-mail + código, tarefas, localização e status do painel (APP-1, APP-5, APP-6, APP-7). Toda chamada ao backend passa pelo cliente tipado de [`@shrink/contracts`](../packages/contracts/src/cliente.ts).
+App Android em Expo (SDK 58) com Expo Router e TanStack Query. Cobre a **Fase 5** do [roadmap](../docs/specs/07-roadmap.md): login por e-mail + código, tarefas, localização e status do painel (APP-1, APP-5, APP-6, APP-7). O visual segue o design system "shrink" e os protótipos do Claude Design (tokens em [`src/tema/tokens.ts`](src/tema/tokens.ts), componentes em [`src/ui/`](src/ui)): para mudar cor, espaçamento ou tela, mude lá primeiro e depois o app. Toda chamada ao backend passa pelo cliente tipado de [`@shrink/contracts`](../packages/contracts/src/cliente.ts).
 
-O app **não** guarda nem manda o cookie do Claude para o backend. Bluetooth (adicionar painel, Wi-Fi) e a WebView do Claude são da Fase 6. Na tela Início, os botões "Conectar Claude" e "Reconectar" só mostram um aviso por enquanto.
+O app **não** guarda nem manda o cookie do Claude para o backend. Bluetooth (adicionar painel, Wi-Fi) e a WebView do Claude são da Fase 6. Na aba Claude, "Conectar o Claude" fica desativado com o motivo, e os itens de perigo da aba Painel (Wi-Fi, Remover, Apagar tudo) também.
 
 ## Rodar
 
 Pré-requisitos: Node 22, `npm install` na raiz do monorepo e o backend rodando (`npm run dev` na raiz, veja [`backend/README.md`](../backend/README.md)). Use o `npm run dev`, não o `docker compose`: o compose não publica a porta 3000, e o celular não confia no certificado interno do Caddy.
 
+### Celular pelo Expo Go (USB)
+
+É o jeito mais rápido de ver a interface no celular. Precisa do Expo Go instalado e da depuração USB ligada.
+
+```bash
+npm run dev                                   # na raiz: o backend, em outro terminal
+adb reverse tcp:3000 tcp:3000                 # a API
+adb reverse tcp:8081 tcp:8081                 # o Metro
+cd app
+EXPO_PUBLIC_API_URL=http://localhost:3000/v1 npx expo start --go --clear --port 8081
+adb shell am start -a android.intent.action.VIEW -d exp://127.0.0.1:8081 host.exp.exponent
+```
+
+- **Tema.** O app segue o tema do celular. Para ver o outro sem mexer nos ajustes do aparelho, force dentro do app: `EXPO_PUBLIC_TEMA=light` ou `EXPO_PUBLIC_TEMA=dark` ao subir o Metro. Trocar a variável pede reiniciar o Metro com `--clear`.
+- **Painel online.** Rode `npm run painel-simulado` (veja "Entrar"). Sem contato do painel por mais de 2 × o intervalo de sync (10 min), o Início mostra o estado offline.
+- **Com o app aberto**, a tecla `r` no terminal do Metro recarrega. Cuidado com `adb shell input text` fora de um campo de texto: um "r" solto recarrega o app.
+- No Expo Go, o botão de engrenagem flutuante é do próprio Expo Go, não do app.
+
 ### Android (dev build)
 
-Precisa do Android SDK e de um JDK 17+ (o do Android Studio serve: `export JAVA_HOME=/opt/android-studio/jbr`).
+Para o que o Expo Go não cobre (Bluetooth, da Fase 6). Precisa do Android SDK e de um JDK 17+ (o do Android Studio serve: `export JAVA_HOME=/opt/android-studio/jbr`).
 
 ```bash
 cd app
@@ -58,13 +76,14 @@ npm run painel-simulado        # depois de mudar algo no app: telas novas (ETag 
   - O refresh novo é gravado antes de a renovação terminar. `REFRESH_INVALIDO` limpa o celular e volta ao login com "Sua sessão expirou".
   - "Sair" chama `/auth/sair` e limpa o celular mesmo sem rede.
 - **Erros** ([`src/erros.ts`](src/erros.ts)): `FalhaApi` vira texto. `429 LIMITE_REQUISICOES` vira "Muitas tentativas. Espere alguns minutos". `CODIGO_INVALIDO`, `REDE` e 5xx também têm mensagem própria.
-- **Tarefas** ([`src/app/(app)/tarefas.tsx`](<src/app/(app)/tarefas.tsx>)):
+- **Tarefas** ([`src/app/(app)/(abas)/tarefas.tsx`](<src/app/(app)/(abas)/tarefas.tsx>)):
   - Criar, editar (texto e prazo), marcar como feita e apagar, com atualização otimista. Em erro, a lista volta ao que era.
   - Apagar tira a tarefa da lista na hora e só manda o `DELETE` depois de 5 s, a não ser que você toque em "Desfazer".
   - O selo "no painel" marca as 7 que o painel mostra, com a mesma ordem do backend ([`src/tarefas/painel.ts`](src/tarefas/painel.ts)): atrasadas, depois por prazo, depois pela ordem manual.
-  - **Reordenar é com ↑ ↓**, não arrastando: falta uma biblioteca de drag-and-drop (fica para depois).
+  - **Reordenar é arrastando pela alça** (⋮⋮): o app usa `PanResponder`, sem biblioteca. A linha acompanha o dedo, as outras abrem espaço e, ao soltar, sai `PUT /tarefas/ordem`. Deslizar para a esquerda apaga.
+  - Marcar como feita risca o texto e deixa a posição tracejada; a tarefa some da lista quando você sai da aba.
 - **Localização** ([`src/app/(app)/local.tsx`](<src/app/(app)/local.tsx>)): busca no Geocoding do Open-Meteo direto do app (`language=pt`). O resultado mostra cidade, estado e país. Ao salvar, o app manda `PUT /configuracoes/local` com `nome` no formato "Cidade, UF", e o painel mostra só a cidade.
-- **Início** ([`src/app/(app)/index.tsx`](<src/app/(app)/index.tsx>)): `GET /dispositivos` a cada 30 s. O painel está online quando `vistoEm` tem menos de 2 × `intervaloSyncS`. A tela mostra Wi-Fi/RSSI, firmware e o status do Claude. "Sincronizar agora" explica que é preciso segurar ◀▶ por 2 s, porque o backend não alcança o painel.
+- **Início** ([`src/app/(app)/(abas)/index.tsx`](<src/app/(app)/(abas)/index.tsx>)): `GET /dispositivos` a cada 30 s. O painel está online quando `vistoEm` tem menos de 2 × `intervaloSyncS`. A tela mostra Wi-Fi/RSSI, firmware e o status do Claude. "Sincronizar agora" explica que é preciso segurar ◀▶ por 2 s, porque o backend não alcança o painel.
 
 ## Testes
 
@@ -90,11 +109,16 @@ O código de login sai do CLI do backend. Rode o teste com um e-mail de teste qu
 src/
   app/                 rotas (Expo Router)
     _layout.tsx        QueryClient + Stack.Protected (login × abas)
-    login.tsx
-    (app)/             abas: index (Início), tarefas, local
+    login.tsx          e-mail e código
+    (app)/
+      (abas)/          Início, Tarefas, Claude, Painel (barra inferior)
+      local.tsx        Localização
+      sincronizar.tsx  "Segure ◀▶ por 2 s"
   sessao/              nucleo.ts (sem React), armazenamento.ts (SecureStore), index.ts (instância + hook)
-  tarefas/             consultas.ts (TanStack Query otimista), painel.ts (ordem do painel), EditorPrazo.tsx
-  api/geocoding.ts     Open-Meteo
-  config.ts  erros.ts  ui.tsx
+  tarefas/             consultas.ts (TanStack Query otimista), painel.ts (ordem do painel), FolhaTarefa.tsx, componentes.tsx
+  tema/                tokens.ts (do design system) e useCores()/useEscuro()
+  ui/                  base.tsx, Nav.tsx, Codigo.tsx, Icone.tsx, inicio.tsx
+  api/                 clima.ts, geocoding.ts (Open-Meteo)
+  config.ts  dados.ts  erros.ts
 scripts/testar-sessao.mts
 ```
