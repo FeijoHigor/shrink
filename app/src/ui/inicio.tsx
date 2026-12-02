@@ -1,11 +1,9 @@
 /** Componentes do Início: Herói com matriz de pontos, Recolhível, Widget e MiniPainel. */
 import { useMemo, useState, type ReactNode } from "react";
-import { LayoutAnimation, Platform, Pressable, Text, UIManager, View, type StyleProp, type ViewStyle } from "react-native";
+import { LayoutAnimation, Pressable, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { fonte, raio, texto, useCores } from "@/tema";
 import { Icone, RETANGULOS_MARCA, Simbolo, type NomeIcone } from "./Icone";
-
-if (Platform.OS === "android") UIManager.setLayoutAnimationEnabledExperimental?.(true);
 
 // ---------- Matriz de pontos (sk-matriz): o símbolo em pontos de e-paper ----------
 function pontosDaMatriz() {
