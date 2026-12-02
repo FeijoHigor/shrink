@@ -125,7 +125,8 @@ export function CartaoTarefa({
             style={{
               fontFamily: fonte.texto400,
               fontSize: 16,
-              lineHeight: 22,
+              // No Android (nova arquitetura) o risco some quando há lineHeight.
+              lineHeight: feita ? undefined : 22,
               color: feita ? c.tinta3 : c.tinta,
               textDecorationLine: feita ? "line-through" : "none",
             }}
