@@ -83,7 +83,7 @@ export function FolhaTarefa({
   };
 
   return (
-    <Modal visible={aberta} transparent animationType="slide" onRequestClose={onFechar} statusBarTranslucent navigationBarTranslucent>
+    <Modal visible={aberta} transparent animationType="slide" onRequestClose={onFechar} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
         <Pressable accessibilityLabel="Fechar" onPress={onFechar} style={{ flex: 1, backgroundColor: c.veu }} />
         <View
