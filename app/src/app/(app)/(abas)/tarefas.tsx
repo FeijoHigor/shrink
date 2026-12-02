@@ -95,7 +95,17 @@ export default function Tarefas() {
   arrastoRef.current = arrasto;
   const emOrdemRef = useRef(emOrdem);
   emOrdemRef.current = emOrdem;
-  const layouts = useRef(new Map<string, { y: number; h: number }>());
+  // Posição de cada cartão na lista: o invólucro dá o y (já com o divisor "Daqui para baixo…"
+  // quando há) e o cartão dá a altura; o cartão é sempre o último filho do invólucro.
+  const involucros = useRef(new Map<string, { y: number; h: number }>());
+  const alturas = useRef(new Map<string, number>());
+  const layouts = {
+    get: (id: string) => {
+      const w = involucros.current.get(id);
+      const h = alturas.current.get(id);
+      return w && h !== undefined ? { y: w.y + w.h - h, h } : undefined;
+    },
+  };
   const dy = useRef(new Animated.Value(0)).current;
   const alcas = useRef(new Map<string, GestureResponderHandlers>());
   // Os handlers são criados uma vez por tarefa: leem o estado atual por refs.
@@ -105,11 +115,11 @@ export default function Tarefas() {
   ordenarRef.current = ordenar.mutate;
 
   const alvoDe = (id: string, deslocamento: number) => {
-    const l = layouts.current.get(id);
+    const l = layouts.get(id);
     if (!l) return null;
     const centro = l.y + l.h / 2 + deslocamento;
     return emOrdemRef.current.filter((t) => t.id !== id).filter((t) => {
-      const o = layouts.current.get(t.id);
+      const o = layouts.get(t.id);
       return o ? o.y + o.h / 2 < centro : false;
     }).length;
   };
@@ -153,7 +163,7 @@ export default function Tarefas() {
 
   const deslocamento = (id: string, i: number): number => {
     if (!arrasto || id === arrasto.id) return 0;
-    const h = (layouts.current.get(arrasto.id)?.h ?? 60) + GAP;
+    const h = (layouts.get(arrasto.id)?.h ?? 60) + GAP;
     if (arrasto.de < arrasto.para && i > arrasto.de && i <= arrasto.para) return -h;
     if (arrasto.para < arrasto.de && i >= arrasto.para && i < arrasto.de) return h;
     return 0;
@@ -207,10 +217,14 @@ export default function Tarefas() {
                 const arrastando = arrasto?.id === t.id;
                 const corteAqui = indiceCorte >= 0 && i === indiceCorte + 1;
                 return (
-                  <View key={t.id} style={{ gap: GAP }}>
+                  <View
+                    key={t.id}
+                    style={{ gap: GAP }}
+                    onLayout={(e) => involucros.current.set(t.id, { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height })}
+                  >
                     {corteAqui ? <Corte /> : null}
                     <Animated.View
-                      onLayout={(e) => layouts.current.set(t.id, { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height })}
+                      onLayout={(e) => alturas.current.set(t.id, e.nativeEvent.layout.height)}
                       style={{
                         zIndex: arrastando ? 10 : 0,
                         elevation: arrastando ? 4 : 0,
