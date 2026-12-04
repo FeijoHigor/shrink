@@ -171,6 +171,7 @@ float Canvas::texto(float x, float y, const char *s, const Fonte &f, bool preto,
 float Canvas::textoCortado(float x, float y, float maxW, const char *s, const Fonte &f, bool preto) {
   if (largura(s, f) <= maxW) return texto(x, y, s, f, preto);
   float p = passo(f, 0);
+  if (maxW < p) return 0;  // não cabe nem o "…"
   int cabem = (int)((maxW - p) / p);  // reserva um caractere para "…"
   char buf[160];
   int o = 0;

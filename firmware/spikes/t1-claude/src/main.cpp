@@ -68,7 +68,11 @@ static String agoraTxt() {
 
 static String mascara(const char *s) {
   String v(s);
-  int corte = v.startsWith("sk-ant-sid01-") ? 13 : min(6, (int)v.length());
+  // Mantém o prefixo até o 3º hífen (ex.: "sk-ant-sid02-") e esconde o resto.
+  int corte = 0;
+  for (int i = 0, hifens = 0; i < (int)v.length() && hifens < 3; i++)
+    if (v[i] == '-' && ++hifens == 3) corte = i + 1;
+  if (corte == 0) corte = min(6, (int)v.length());
   return v.substring(0, corte) + "**** (" + v.length() + " chars)";
 }
 
