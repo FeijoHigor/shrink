@@ -22,6 +22,7 @@ backend/out/
 .pio/
 .vscode/.browse*
 .vscode/ipch
+firmware/out/
 
 # SO / editor
 .DS_Store
