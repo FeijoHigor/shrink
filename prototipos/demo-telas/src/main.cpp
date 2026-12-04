@@ -31,6 +31,25 @@ U8G2_FOR_ADAFRUIT_GFX u8;
 
 static const uint16_t B = GxEPD_BLACK, W = GxEPD_WHITE;
 
+// O conteúdo das telas foi desenhado para y 25..271 (moldura antiga). Com a barra
+// de abas no topo (y 0..28), ele é desenhado por esta camada que desloca 16 px.
+static const int DY = 16;
+class Desloc : public Adafruit_GFX {
+ public:
+  Desloc() : Adafruit_GFX(400, 300) {}
+  void drawPixel(int16_t x, int16_t y, uint16_t c) override {
+    if (y + DY > 28) ::display.drawPixel(x, y + DY, c);
+  }
+};
+static Desloc desloc;
+static Adafruit_GFX *G = &display;
+static void alvo(bool conteudo) {  // troca o destino do desenho (e das fontes)
+  G = conteudo ? (Adafruit_GFX *)&desloc : (Adafruit_GFX *)&display;
+  u8.begin(*G);
+  u8.setFontMode(1);
+  u8.setFontDirection(0);
+}
+
 // Fontes da spec (§5)
 #define T1 u8g2_font_helvR10_tf
 #define T1B u8g2_font_helvB10_tf
@@ -70,16 +89,16 @@ static void txtFit(int x, int b, int maxW, const char *s) {
   }
   txt(x, b, buf);
   int px = x + tw(buf) + 1;
-  for (int i = 0; i < 3; i++) display.fillRect(px + i * 4, b - 2, 2, 2, B);
+  for (int i = 0; i < 3; i++) G->fillRect(px + i * 4, b - 2, 2, 2, B);
 }
 
 // ---------------------------------------------------------------- ícones
 // Desenhados numa grade de 32 (ou 16), escala K: mesma geometria do canvas.
 static int OX, OY, K;
-static void R(int x, int y, int w, int h, uint16_t c = B) { display.fillRect(OX + x * K, OY + y * K, w * K, h * K, c); }
-static void C(int cx, int cy, int r, uint16_t c = B) { display.fillCircle(OX + cx * K, OY + cy * K, r * K, c); }
+static void R(int x, int y, int w, int h, uint16_t c = B) { G->fillRect(OX + x * K, OY + y * K, w * K, h * K, c); }
+static void C(int cx, int cy, int r, uint16_t c = B) { G->fillCircle(OX + cx * K, OY + cy * K, r * K, c); }
 static void Tri(float x0, float y0, float x1, float y1, float x2, float y2, uint16_t c = B) {
-  display.fillTriangle(OX + x0 * K, OY + y0 * K, OX + x1 * K, OY + y1 * K, OX + x2 * K, OY + y2 * K, c);
+  G->fillTriangle(OX + x0 * K, OY + y0 * K, OX + x1 * K, OY + y1 * K, OX + x2 * K, OY + y2 * K, c);
 }
 static void L(float x0, float y0, float x1, float y1, float w, uint16_t c = B) {
   float dx = x1 - x0, dy = y1 - y0, len = sqrtf(dx * dx + dy * dy);
@@ -96,7 +115,7 @@ static void Arc(float cx, float cy, float r, float t) {
       float d = sqrtf(dx * dx + dy * dy);
       if (d > r || d < r - t || dy <= 0) continue;
       if (fabsf(dx) > dy) continue;  // fora dos 45°..135°
-      display.drawPixel(x, y, B);
+      G->drawPixel(x, y, B);
     }
 }
 
@@ -193,48 +212,43 @@ static void icon(Ico ic, int x, int y, int size) {
 }
 
 // ---------------------------------------------------------------- moldura
-static void statusBar(const char *titulo, bool alerta = false, bool semWifi = false, bool bt = false,
-                      const char *idade = nullptr) {
-  font(T2);
-  txt(12, 19, titulo);
-  int x = 388;
-  font(T1);
-  if (idade) { x -= tw(idade); txt(x, 17, idade); x -= 8; }
-  if (bt) { x -= 16; icon(BT, x, 4, 16); x -= 8; }
-  if (semWifi) { x -= 16; icon(WIFI_OFF, x, 4, 16); x -= 8; }
-  if (alerta) { x -= 16; icon(ALERTA, x, 4, 16); x -= 8; }
-  display.drawFastHLine(0, 24, 400, B);
-}
-
+// Barra do topo (400 x 29): abas em 3 x 100 px à esquerda, status à direita, linha em y=28.
 enum Aba { A_CLIMA, A_IA, A_TAREFAS, A_NENHUMA };
-static void tabs(Aba atual, Aba destaque = A_NENHUMA) {
+struct Status { bool alerta, semWifi, bt; const char *idade; };
+static void topBar(Aba atual, Aba destaque, const Status &st) {
   static const char *nomes[3] = {"Clima", "Uso de IA", "Tarefas"};
-  static const int cx[3] = {66, 200, 333};
   for (int i = 0; i < 3; i++) {
     bool cur = i == atual, hi = i == destaque;
+    int cx = 50 + 100 * i;
     font(cur || hi ? T1B : T1);
-    int w = tw(nomes[i]) + 28, x = cx[i] - w / 2, y = 274;
+    int w = tw(nomes[i]) + 20, x = cx - w / 2, y = 2;
     if (cur) {
-      display.fillRoundRect(x, y, w, 24, 12, B);
-      txtC(cx[i], 291, nomes[i], W);
+      G->fillRoundRect(x, y, w, 24, 12, B);
+      txtC(cx, 19, nomes[i], W);
     } else {
       if (hi) {
-        display.drawRoundRect(x, y, w, 24, 12, B);
-        display.drawRoundRect(x + 1, y + 1, w - 2, 22, 11, B);
+        G->drawRoundRect(x, y, w, 24, 12, B);
+        G->drawRoundRect(x + 1, y + 1, w - 2, 22, 11, B);
       }
-      txtC(cx[i], 291, nomes[i]);
+      txtC(cx, 19, nomes[i]);
     }
   }
+  int x = 388;
+  font(T1);
+  if (st.idade) { x -= tw(st.idade); txt(x, 19, st.idade); x -= 6; }
+  if (st.bt) { x -= 16; icon(BT, x, 6, 16); x -= 6; }
+  if (st.semWifi) { x -= 16; icon(WIFI_OFF, x, 6, 16); x -= 6; }
+  if (st.alerta) { x -= 16; icon(ALERTA, x, 6, 16); x -= 6; }
+  G->drawFastHLine(0, 28, 400, B);
 }
 
 // ---------------------------------------------------------------- telas
 static void degree(int x, int topY) {  // ° do N2: anel de 12 px, traço 3
-  display.fillCircle(x + 6, topY + 6, 6, B);
-  display.fillCircle(x + 6, topY + 6, 3, W);
+  G->fillCircle(x + 6, topY + 6, 6, B);
+  G->fillCircle(x + 6, topY + 6, 3, W);
 }
 
 static void telaClima() {
-  statusBar("Clima");
   font(T2);
   txt(12, 44, "São Paulo");
   icon(NUBLADO_PARCIAL, 12, 52, 64);
@@ -247,7 +261,7 @@ static void telaClima() {
   txt(190, 108, "Mín 18° · Máx 27°");
   txt(190, 130, "Chuva 40%");
   txt(12, 152, "Chuva fraca à tarde");
-  display.drawFastHLine(12, 162, 376, B);
+  G->drawFastHLine(12, 162, 376, B);
   struct H { const char *h, *t, *c; Ico i; } hs[4] = {
       {"15h", "26°", "10%", NUBLADO_PARCIAL}, {"18h", "23°", "60%", CHUVA},
       {"21h", "20°", "40%", CHUVA}, {"00h", "19°", "10%", LUA}};
@@ -258,15 +272,12 @@ static void telaClima() {
     font(T3); txtC(cx, 246, hs[i].t);
     font(T1); txtC(cx, 264, hs[i].c);
   }
-  tabs(A_CLIMA);
 }
 
 static void telaClimaSemLocal() {
-  statusBar("Clima", true);
   icon(PIN, 168, 80, 64);
   font(T2);
   txtC(200, 176, "Defina a localização no app");
-  tabs(A_CLIMA);
 }
 
 static void bloco(int labelB, const char *label, int pct, int barY, const char *reset) {
@@ -275,26 +286,62 @@ static void bloco(int labelB, const char *label, int pct, int barY, const char *
   font(T3); int pw = tw("%");
   txt(388 - pw, labelB, "%");
   font(N1); txtR(388 - pw - 1, labelB, n);
-  display.fillRect(12, barY, 376, 20, B);
-  display.fillRect(14, barY + 2, 372, 16, W);
-  display.fillRect(16, barY + 4, 368 * pct / 100, 12, B);
+  G->fillRect(12, barY, 376, 20, B);
+  G->fillRect(14, barY + 2, 372, 16, W);
+  G->fillRect(16, barY + 4, 368 * pct / 100, 12, B);
   font(T1); txt(12, barY + 40, reset);
 }
 
 static void telaIa(int sessao, int semana, bool velho) {
-  if (velho) statusBar("Uso de IA", true, false, false, "há 40 min");
-  else statusBar("Uso de IA");
   font(T3); txt(12, 50, "Claude");
   bloco(82, "Sessão (5h)", sessao, 92, velho ? "reseta às 16:00 · em 1 h 20 min" : "reseta às 16:00 · em 2 h");
   bloco(182, "Semana", semana, 192, "reseta seg 03:00 · em 3 dias");
-  tabs(A_IA);
+}
+
+// Anel de rosca: 0° no topo, sentido horário, até `sweep` graus.
+// pontilhado = xadrez 1 px (50% de preto), que no e-paper lê como cinza.
+static void anel(int cx, int cy, int rOut, int rIn, float sweep, bool pontilhado) {
+  for (int y = cy - rOut; y <= cy + rOut; y++)
+    for (int x = cx - rOut; x <= cx + rOut; x++) {
+      float dx = x + 0.5f - cx, dy = y + 0.5f - cy;
+      float d2 = dx * dx + dy * dy;
+      if (d2 > (float)rOut * rOut || d2 < (float)rIn * rIn) continue;
+      float a = atan2f(dx, -dy) * 57.29578f;
+      if (a < 0) a += 360;
+      if (a > sweep) continue;
+      if (pontilhado && ((x + y) & 1)) continue;
+      G->drawPixel(x, y, B);
+    }
+}
+
+static void telaIaRosca(int sessao, int semana) {
+  const int cx = 128, cy = 148;
+  anel(cx, cy, 116, 94, 270, true);
+  anel(cx, cy, 86, 64, 270, true);
+  if (sessao > 0) anel(cx, cy, 116, 94, 270.0f * sessao / 100, false);
+  if (semana > 0) anel(cx, cy, 86, 64, 270.0f * semana / 100, false);
+  font(T1);
+  txtR(120, 48, "Sessão");
+  txtR(120, 78, "Semana");
+  font(T3);
+  txtC(cx, 157, "Claude");
+  char n[8];
+  font(T1); txt(252, 48, "Sessão · 5h");
+  snprintf(n, sizeof n, "%d", sessao);
+  font(N1); txt(252, 100, n); int w = tw(n);
+  font(T3); txt(252 + w + 1, 100, "%");
+  font(T1); txt(252, 118, "reseta 16:00"); txt(252, 134, "em 2 h");
+  font(T1); txt(252, 164, "Semana");
+  snprintf(n, sizeof n, "%d", semana);
+  font(N1); txt(252, 216, n); w = tw(n);
+  font(T3); txt(252 + w + 1, 216, "%");
+  font(T1); txt(252, 234, "reseta seg 03:00"); txt(252, 250, "em 3 dias");
 }
 
 static void telaIaReconectar() {
-  statusBar("Uso de IA", true);
-  display.fillCircle(200, 72, 32, B);
-  display.fillRect(197, 50, 6, 28, W);  // "!" (não existe no logisoso _tn)
-  display.fillRect(197, 84, 6, 6, W);
+  G->fillCircle(200, 72, 32, B);
+  G->fillRect(197, 50, 6, 28, W);  // "!" (não existe no logisoso _tn)
+  G->fillRect(197, 84, 6, 6, W);
   font(T3); txtC(200, 140, "Claude desconectado");
   font(T2); txtC(200, 177, "Abra o app e reconecte");
   const char *a = "Segure", *b = "2 s perto do celular";
@@ -302,21 +349,19 @@ static void telaIaReconectar() {
   txt(x, 207, a); x += tw(a) + 4;
   icon(TRI_L, x, 194, 16); icon(TRI_R, x + 16, 194, 16); x += 36;
   txt(x, 207, b);
-  tabs(A_IA);
 }
 
 struct Tarefa { const char *texto, *prazo; bool atrasada; };
 
 static void telaTarefas(const Tarefa *ts, int n, int total) {
-  statusBar("Tarefas");
   for (int i = 0; i < n; i++) {
     int top = 30 + 30 * i;
-    display.fillRect(12, top + 8, 14, 14, B);
-    display.fillRect(14, top + 10, 10, 10, W);
+    G->fillRect(12, top + 8, 14, 14, B);
+    G->fillRect(14, top + 10, 10, 10, W);
     font(ts[i].atrasada ? T1B : T1);
     int pw = tw(ts[i].prazo);
     if (ts[i].atrasada) {
-      display.fillRect(388 - pw - 10, top + 5, pw + 10, 20, B);
+      G->fillRect(388 - pw - 10, top + 5, pw + 10, 20, B);
       txt(388 - pw - 5, top + 20, ts[i].prazo, W);
       pw += 10;
     } else {
@@ -333,7 +378,6 @@ static void telaTarefas(const Tarefa *ts, int n, int total) {
     icon(CHECK, 168, 84, 64);
     font(T3); txtC(200, 188, "Nada pendente.");
   }
-  tabs(A_TAREFAS);
 }
 
 static const Tarefa normais[] = {
@@ -351,14 +395,22 @@ static const Tarefa comAtraso[] = {
     {"Trocar o filtro do ar-condicionado", "qui", false},
     {"Renovar a CNH", "12/12", false}};
 
-static const int NTELAS = 8;
+static const int NTELAS = 9;
 static const char *nomesTelas[NTELAS] = {"Clima", "Uso de IA", "Tarefas", "IA reconectar",
                                          "IA dado velho", "Tarefas vazia", "Tarefas com atraso",
-                                         "Clima sem localização"};
-static const Aba abaDaTela[NTELAS] = {A_CLIMA, A_IA, A_TAREFAS, A_IA, A_IA, A_TAREFAS, A_TAREFAS, A_CLIMA};
+                                         "Clima sem localização", "Uso de IA em rosca"};
+static const Aba abaDaTela[NTELAS] = {A_CLIMA, A_IA, A_TAREFAS, A_IA, A_IA, A_TAREFAS, A_TAREFAS, A_CLIMA, A_IA};
 
-static void desenha(int t) {
+static const Status statusDaTela[NTELAS] = {
+    {false, false, false, nullptr}, {false, false, false, nullptr}, {false, false, false, nullptr},
+    {true, false, false, nullptr},  {true, false, false, "há 40 min"}, {false, false, false, nullptr},
+    {false, false, false, nullptr}, {true, false, false, nullptr},  {false, false, false, nullptr}};
+
+static void desenha(int t, int destaque = -1) {
   display.fillScreen(W);
+  alvo(false);
+  topBar(abaDaTela[t], destaque < 0 ? A_NENHUMA : (Aba)destaque, statusDaTela[t]);
+  alvo(true);
   switch (t) {
     case 0: telaClima(); break;
     case 1: telaIa(23, 61, false); break;
@@ -368,11 +420,13 @@ static void desenha(int t) {
     case 5: telaTarefas(nullptr, 0, 0); break;
     case 6: telaTarefas(comAtraso, 7, 9); break;
     case 7: telaClimaSemLocal(); break;
+    case 8: telaIaRosca(23, 61); break;
   }
+  alvo(false);
 }
 
 // ---------------------------------------------------------------- controle
-static int tela = 0, destaque = -1;
+static int tela = 8, destaque = -1;  // começa na rosca
 static bool trocaParcial = false, automatico = true;
 static uint32_t ultimaTroca = 0;
 static const uint32_t AUTO_MS = 30000;
@@ -394,14 +448,11 @@ static void andaDestaque() {
   int atual = abaDaTela[tela];
   destaque = destaque < 0 ? (atual + 1) % 3 : (destaque + 1) % 3;
   uint32_t t0 = millis();
-  display.setPartialWindow(0, 272, 400, 28);
+  display.setPartialWindow(0, 0, 400, 29);
   display.firstPage();
-  do {
-    display.fillRect(0, 272, 400, 28, W);
-    tabs((Aba)atual, destaque == atual ? A_NENHUMA : (Aba)destaque);
-  } while (display.nextPage());
+  do { desenha(tela, destaque == atual ? -1 : destaque); } while (display.nextPage());
   display.powerOff();
-  Serial.printf("destaque -> %d · parcial 400x28 · %lu ms\n", destaque, (unsigned long)(millis() - t0));
+  Serial.printf("destaque -> %d · parcial 400x29 · %lu ms\n", destaque, (unsigned long)(millis() - t0));
 }
 
 static void proxima() { tela = (tela + 1) % NTELAS; mostra(trocaParcial); }
@@ -412,10 +463,8 @@ void setup() {
   SPI.begin(PIN_SCK, -1, PIN_MOSI, PIN_CS);
   display.init(115200, true, 2, false);
   display.setRotation(0);
-  u8.begin(display);
-  u8.setFontMode(1);
-  u8.setFontDirection(0);
-  Serial.println("shrink demo: BOOT = próxima · serial: n, 1-8, h, f, p, a");
+  alvo(false);
+  Serial.println("shrink demo: BOOT = próxima · serial: n, 1-9, h, f, p, a");
   mostra(false);
 }
 
